@@ -1,0 +1,14 @@
+{
+  "name": "actros-963-powertrain-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Actros 963 teaching simulator with separate JavaScript and CSS source files",
+  "scripts": {
+    "start": "node scripts/serve.cjs",
+    "test": "node tests/physics.cjs && node tests/integration.cjs",
+    "build": "node scripts/build-standalone.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
