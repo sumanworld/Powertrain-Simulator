@@ -32,9 +32,32 @@ Then open http://127.0.0.1:8000. No `npm install` is required: there are no pack
 | `tests/physics.cjs` | Numerical model checks against `js/physics.js` |
 | `tests/integration.cjs` | Script loading, scene transforms, controls, clutch, shifts and driving checks |
 | `package.json` | Start, test and standalone-build commands |
+| `vercel.json` | Vercel deployment configuration: build command, output directory (`dist`), and security headers |
+| `.vercelignore` | Deployment file exclusions for Vercel |
 | `.gitignore` | Generated-output and local-file exclusions |
 
 Application JavaScript is human-readable. The bundled third-party Three.js library is minified. The five application scripts use ordinary deferred scripts with a shared browser global scope, in the order listed in `index.html`; they are not ES modules. Preserve that order. This also lets the project run directly from a local file without an ES-module server requirement.
+
+## Deploy to Vercel
+
+The project is pre-configured for Vercel deployment via `vercel.json`.
+
+### Option 1: Git Integration (Recommended)
+1. Push this repository to GitHub/GitLab.
+2. In the Vercel dashboard, click **Add New...** > **Project** and import the repository.
+3. Vercel automatically detects `vercel.json` (`npm run build` and output directory `dist`).
+4. Click **Deploy**.
+
+### Option 2: Vercel CLI
+From the project root, run:
+
+```sh
+# Deploy preview
+npx vercel
+
+# Deploy to production
+npx vercel --prod
+```
 
 ## Develop and verify
 
@@ -45,7 +68,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs the supplied numerical and integration checks. `npm run build` generates an optional, self-contained `dist/index.html` from these files. The source page remains the development entry point. The local server disables caching to make edits visible on reload.
+`npm test` runs the supplied numerical and integration checks. `npm run build` generates a self-contained `dist/index.html` alongside modular assets in `dist/`. The source page remains the development entry point. The local server disables caching to make edits visible on reload.
 
 The integration checks use actual Three.js geometry with a stub WebGL renderer and DOM. They check script load order, finite 3D transforms, mode switching, controls and physics; they do not verify rendered browser pixels or GPU behavior.
 
