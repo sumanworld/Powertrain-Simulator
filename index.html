@@ -7,9 +7,10 @@
 <link rel="stylesheet" href="styles/app.css">
 </head>
 <body data-mode="drive" data-view="overview">
-<header><div class="mark" aria-hidden="true">963</div><div class="title"><h1>Actros <span>/ Powertrain Lab</span></h1><div class="subtitle">Mercedes-Benz · series 963 · OM 471 reference configuration</div></div><div class="tag">Clutch lab · v3</div></header>
+<header><div class="mark" aria-hidden="true">963</div><div class="title"><h1>Actros <span>/ Powertrain Lab</span></h1><div class="subtitle">Mercedes-Benz · series 963 · OM 471 reference configuration</div></div><div class="tag">Engine sound · v4</div></header>
 <nav class="topnav" aria-label="Powertrain views"><button data-view="overview" aria-pressed="true">Full powertrain</button><button data-view="engine" aria-pressed="false"><i style="--c:var(--cyan)"></i>Engine</button><button data-view="clutch" aria-pressed="false"><i style="--c:#ffd094"></i>Clutch & slip</button><button data-view="transmission" aria-pressed="false"><i style="--c:var(--orange)"></i>Transmission</button><button data-view="drivetrain" aria-pressed="false"><i style="--c:var(--green)"></i>Drivetrain</button><button data-view="exhaust" aria-pressed="false"><i style="--c:var(--purple)"></i>Aftertreatment</button><button data-view="converter"><i style="--c:#c9a8ff"></i>Torque converter · compare</button></nav>
 <main><div class="modebar"><button id="mode-drive" aria-pressed="true">Drive the truck</button><button id="mode-bench" aria-pressed="false">Clutch test bench</button><p>OM 471 / G 211-12 AMT · automatic clutch and shifts · educational control model</p><a href="#research" id="research-link">Research & model guide ↓</a></div>
+<section class="soundbar" aria-label="Engine sound"><button id="audio-toggle" class="primary" aria-pressed="false">Enable engine sound</button><label for="audio-volume">Volume <output id="audio-volume-value">30%</output></label><input id="audio-volume" type="range" min="0" max="100" value="30"><span id="audio-status" role="status">Sound off</span><small>Synthesized diesel · RPM, load, shift rev changes and engine braking · not an OM 471 recording</small></section>
 <div class="workspace">
 <aside class="control" aria-label="Simulation controls">
 <p class="eyebrow">Driver controls</p><div class="pair"><button class="primary" id="play" aria-pressed="true">Pause</button><button id="reset">Reset</button></div>
@@ -181,6 +182,8 @@
 <script defer src="js/powertrain.js"></script>
 <script defer src="js/scene.js"></script>
 <script defer src="js/controls.js"></script>
+<script defer src="js/audio.js"></script>
 <script defer src="js/main.js"></script>
 </body>
 </html>
+

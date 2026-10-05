@@ -5,7 +5,7 @@
   "description": "Actros 963 teaching simulator with separate JavaScript and CSS source files",
   "scripts": {
     "start": "node scripts/serve.cjs",
-    "test": "node tests/physics.cjs && node tests/integration.cjs",
+    "test": "node tests/physics.cjs && node tests/integration.cjs && node tests/audio.cjs",
     "build": "node scripts/build-standalone.cjs"
   },
   "engines": {

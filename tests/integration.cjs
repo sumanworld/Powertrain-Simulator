@@ -4,7 +4,7 @@ class Renderer {constructor({canvas}){this.domElement=canvas;this.shadowMap={};t
 THREE.WebGLRenderer=Renderer;THREE.PMREMGenerator=class {fromScene(){return{texture:null}}dispose(){}};
 const els=new Map(),ctx=new Proxy({measureText:s=>({width:s.length*6})},{get:(o,k)=>o[k]??(()=>{})});let viewport=[960,700],registered;const registrations=[];
 function el(id){if(!els.has(id))els.set(id,{id,value:'',checked:false,style:{},dataset:{},parentElement:{append(){}},append(){},setAttribute(){},addEventListener(){},getBoundingClientRect:()=>({width:viewport[0],height:viewport[1],left:0,top:0}),getContext:()=>ctx,setPointerCapture(){}});return els.get(id)}
-const document={body:{dataset:{}},getElementById:el,querySelectorAll:()=>[],createElement:()=>el(Math.random()),modelContext:{registerTool:t=>{registrations.push(t);if(t.name==='configure_powertrain_simulation')registered=t}}};const sandbox={THREE,document,window:{devicePixelRatio:1,addEventListener(){}},requestAnimationFrame(){},AbortController,console};vm.createContext(sandbox);for(const name of ['physics','powertrain','scene','controls','main'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/'+name+'.js'),'utf8'),sandbox,{filename:name+'.js'});const run=s=>vm.runInContext(s,sandbox);
+const document={addEventListener(){},body:{dataset:{}},getElementById:el,querySelectorAll:()=>[],createElement:()=>el(Math.random()),modelContext:{registerTool:t=>{registrations.push(t);if(t.name==='configure_powertrain_simulation')registered=t}}};const sandbox={THREE,document,window:{devicePixelRatio:1,addEventListener(){}},requestAnimationFrame(){},AbortController,console};vm.createContext(sandbox);for(const name of ['physics','powertrain','scene','controls','audio','main'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/'+name+'.js'),'utf8'),sandbox,{filename:name+'.js'});const run=s=>vm.runInContext(s,sandbox);
 
 run('draw()');assert.equal(run('renderFailure'),false);
 for(const view of ['clutch','engine','transmission','drivetrain','exhaust','overview','converter'])for(const cut of [true,false])for(const explode of [0,100]){run(`setView('${view}');state.cutaway=${cut};state.explode=${explode};draw()`);assert(run('(()=>{let ok=true;world.traverse(o=>{if(!o.matrixWorld.elements.every(Number.isFinite))ok=false});return ok})()'))}
@@ -47,3 +47,16 @@ run("setView('converter');var savedTime=drive.time;tick(3100);tick(3150)");asser
 run("setView('overview');state.running=false;tick(3200);tick(3250)");assert.equal(run('drive.time'),run('savedTime'));
 const tool=registrations.find(t=>t.name==='drive_powertrain_simulation');assert(tool);assert.equal(tool.execute({accelerator:85,brake:0,scenario:'launch'}).accelerator,85);assert.throws(()=>tool.execute({accelerator:NaN}));
 console.log('PASS: dynamic launch, friction capture and power balance; all seven auto-shift phases with zero torque in neutral/matching; 2nd–12th progression; speed/RPM continuity; 90 km/h fuel governor; braking stop; kickdown; brake-priority fuel cut; neutral coasting; blocked moving reversal; engine braking; loaded hill start; reverse governor; converter energy balance/stall/lock-up; driving UI integration, comparison pause, global pause and input validation.');
+
+
+// Verify the animation loop passes real engine state and all silence conditions.
+run('var audioCall; engineAudio.update=(...args)=>{audioCall=args}; setMode("drive");setView("overview");state.running=true;drive.throttle=.5;last=0;tick(4000)');
+assert.equal(run('audioCall[0]'), run('state.rpm'));
+assert.equal(run('audioCall[1]'), run('state.load/100'));
+assert.equal(run('audioCall[3]'), true);
+run('state.running=false;tick(4050)');assert.equal(run('audioCall[3]'), false);
+run('state.running=true;setView("converter");tick(4100)');assert.equal(run('audioCall[3]'), false);
+run('setView("overview");document.hidden=true;tick(4150)');assert.equal(run('audioCall[3]'), false);
+run('document.hidden=false;setMode("bench");state.rpm=1500;state.load=70;state.brake=true;state.running=false;tick(4200)');
+assert.equal(run('audioCall[0]'),1500);assert.equal(run('audioCall[1]'),.7);assert.equal(run('audioCall[2]'),true);
+console.log('PASS: audio receives driving/bench state; pause, converter and hidden-tab gates');
