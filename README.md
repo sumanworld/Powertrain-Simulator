@@ -24,6 +24,7 @@ Then open http://127.0.0.1:8000. No `npm install` is required: there are no pack
 | `js/powertrain.js` | Shared application state, clutch test-bench logic, component explanations and base UI updates |
 | `js/scene.js` | Full Three.js scene, lights, materials, procedural engine/clutch/gears/drivetrain/aftertreatment/converter geometry and camera controls |
 | `js/controls.js` | Driving pedals, scenario selection, gauges, shift explanations, traces and CSV export |
+| `js/audio.js` | Synthesized diesel audio, RPM/load response, turbo tone, engine braking, volume and mute |
 | `js/main.js` | Animation loop, fixed-step simulation scheduling, initialization and optional WebMCP interfaces |
 | `vendor/three.min.js` | Bundled Three.js r160.1 library |
 | `vendor/THREE-LICENSE.txt` | Third-party MIT license |
@@ -36,7 +37,7 @@ Then open http://127.0.0.1:8000. No `npm install` is required: there are no pack
 | `.vercelignore` | Deployment file exclusions for Vercel |
 | `.gitignore` | Generated-output and local-file exclusions |
 
-Application JavaScript is human-readable. The bundled third-party Three.js library is minified. The five application scripts use ordinary deferred scripts with a shared browser global scope, in the order listed in `index.html`; they are not ES modules. Preserve that order. This also lets the project run directly from a local file without an ES-module server requirement.
+Application JavaScript is human-readable. The bundled third-party Three.js library is minified. The six application scripts use ordinary deferred scripts with a shared browser global scope, in the order listed in `index.html`; they are not ES modules. Preserve that order. This also lets the project run directly from a local file without an ES-module server requirement.
 
 ## Deploy to Vercel
 
@@ -90,3 +91,12 @@ The reference combines a catalogue OM 471 330 kW engine and G 211-12 PowerShift 
 This is an independent educational simulator, not OEM software or CAD. Shift thresholds/timing, clutch friction parameters, final drive, tyre radius, inertia, vehicle resistance, braking and thermal constants are disclosed assumptions. The model omits PPC route prediction, OEM skip-shift maps, tyre traction/ABS, clutch temperature/wear, fuel consumption and certified emissions. The 3D geometry is procedural and illustrative. Static hill hold prevents rollback. The assumed fuel governor does not prevent downhill overspeed.
 
 The existing app uses plain JavaScript, not React. There is no Python backend or external runtime API to include. The included Node server is optional and serves static files only.
+
+
+## Engine sound
+
+Click **Enable engine sound** above the driving controls. Sound starts only after this click and defaults to 30% volume. It follows engine RPM and load in driving and clutch-bench modes: upshifts lower the pitch, downshifts raise it, and engine braking adds a rougher tone. Pause, the converter comparison, and a hidden tab silence the audio. Volume and mute are independent of the physics; visual slow motion does not change the pitch.
+
+The Web Audio synthesis uses three combustion pulses per crank revolution for a four-stroke six-cylinder engine, filtered harmonics, noise and an illustrative turbo tone. This is an educational approximation, not a recording or calibrated acoustic model of the OM 471. No audio downloads or new dependencies are required.
+
+`npm test` includes audio lifecycle and control checks using a mock AudioContext. These checks do not validate perceived sound quality or real browser audio output.
