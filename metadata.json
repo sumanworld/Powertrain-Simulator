@@ -1,0 +1,8 @@
+{
+  "name": "Actros 963 Powertrain Lab",
+  "description": "Interactive 3D powertrain simulator of the Mercedes-Benz Actros 963 reference configuration: OM 471 engine, G 211-12 transmission, clutch slip lab, automated shift controller, Euro VI exhaust aftertreatment, and torque converter comparison.",
+  "permissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
