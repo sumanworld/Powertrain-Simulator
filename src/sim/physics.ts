@@ -1,4 +1,5 @@
 import { ActuationCounters, emptyCounters, countShift } from './gearbox';
+import { ClutchMonitor } from './clutchWear';
 
 export const RATIOS = [0, 14.930, 11.673, 9.024, 7.056, 5.628, 4.400, 3.393, 2.653, 2.051, 1.604, 1.279, 1];
 export const MODEL = { finalDrive: 2.611, radius: 0.505, efficiency: 0.9 };
@@ -182,6 +183,15 @@ export class DriveSim {
   // Actuation events seen by the transmission control (illustrative, not a health score)
   counters: ActuationCounters = emptyCounters();
 
+  // Clutch heat and duty monitor. Survives scenario changes so runs can be compared; cleared on demand.
+  monitor: ClutchMonitor = new ClutchMonitor();
+  /** 0 = automatic start-gear choice, otherwise force 1st or 2nd for experiments. Survives scenario changes. */
+  launchGearOverride: 0 | 1 | 2 = 0;
+  /** Scripted stop-start manoeuvring (yard shunting). */
+  shunt: boolean = false;
+  shuntPhase: 'go' | 'stop' | 'wait' = 'go';
+  shuntT: number = 0;
+
   constructor() {
     this.reset();
   }
@@ -234,7 +244,10 @@ export class DriveSim {
       skipShiftEnabled: true,
       speedLimit: 90,
       isGovernorActive: false,
-      counters: emptyCounters()
+      counters: emptyCounters(),
+      shunt: false,
+      shuntPhase: 'go' as const,
+      shuntT: 0
     });
   }
 
@@ -280,6 +293,7 @@ export class DriveSim {
   }
 
   launchGear(): number {
+    if (this.launchGearOverride) return this.launchGearOverride;
     return this.mass > 22000 || this.grade > 2 ? 1 : 2;
   }
 
@@ -470,8 +484,28 @@ export class DriveSim {
         : 'Coasting: fuel demand falls; road resistance slows the truck.';
   }
 
+  /** Scripted yard shunting: creep to ~6 km/h, brake to a stop, wait, repeat. */
+  driveShunt(dt: number) {
+    this.shuntT += dt;
+    const kmh = this.v * 3.6;
+    if (this.shuntPhase === 'go') {
+      this.throttle = 0.35;
+      this.brake = 0;
+      if (kmh > 6) { this.shuntPhase = 'stop'; this.shuntT = 0; }
+    } else if (this.shuntPhase === 'stop') {
+      this.throttle = 0;
+      this.brake = 0.6;
+      if (this.v < 0.01) { this.shuntPhase = 'wait'; this.shuntT = 0; }
+    } else {
+      this.throttle = 0;
+      this.brake = 0.6;
+      if (this.shuntT > 1.5) { this.shuntPhase = 'go'; this.shuntT = 0; }
+    }
+  }
+
   step(dt: number) {
     this.time += dt;
+    if (this.shunt) this.driveShunt(dt);
     this.decide();
     let phase = -1;
     let u = 0;
@@ -612,6 +646,20 @@ export class DriveSim {
       this.ecoRollActive = false;
     }
 
+    this.monitor.update({
+      dt,
+      time: this.time,
+      slipKw: this.heat,
+      speedMs: this.v,
+      gear: this.gear,
+      shifting: !!this.job,
+      shiftFrom: this.job?.from,
+      shiftTo: this.job?.to,
+      launched: this.launched,
+      massKg: this.mass,
+      gradePct: this.grade
+    });
+
     this.sampleT += dt;
     if (this.sampleT >= 0.12) {
       this.sampleT = 0;
@@ -697,7 +745,17 @@ export class DriveSim {
       this.reason = 'Coasting at 80 km/h. Apply auxiliary engine brake or retarder to decelerate wear-free.';
     } else if (name === 'launch') {
       this.throttle = 0.65;
+    } else if (name === 'flat40') {
+      this.mass = 40000;
+      this.grade = 0;
+      this.throttle = 0.65;
+    } else if (name === 'shunt') {
+      this.mass = 40000;
+      this.grade = 0;
+      this.shunt = true;
+      this.reason = 'Yard shunting: the truck creeps to about 6 km/h, stops and starts again. Touch a pedal to take over.';
     }
+    this.gear = this.v < 0.1 ? this.launchGear() : this.gear;
     this.log('Scenario: ' + name);
   }
 }
