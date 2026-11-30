@@ -485,6 +485,14 @@ export class DriveSim {
   }
 
   /** Scripted yard shunting: creep to ~6 km/h, brake to a stop, wait, repeat. */
+  /** Hand control back to the driver: stop the script and release both scripted pedals. */
+  stopShunt() {
+    if (!this.shunt) return;
+    this.shunt = false;
+    this.throttle = 0;
+    this.brake = 0;
+  }
+
   driveShunt(dt: number) {
     this.shuntT += dt;
     const kmh = this.v * 3.6;
@@ -717,6 +725,8 @@ export class DriveSim {
   }
 
   preset(name: string) {
+    // reset() restarts simulation time, so an event still open would get a negative duration.
+    this.monitor.abortOpen();
     this.reset();
     if (name === 'hill') {
       this.mass = 40000;

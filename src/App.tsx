@@ -599,7 +599,11 @@ export const App: React.FC = () => {
       const key = e.key.toLowerCase();
       const d = driveRef.current;
 
-      if (['w', 's', ' '].includes(key)) d.shunt = false;
+      if (['w', 's', ' '].includes(key) && d.shunt) {
+        d.stopShunt();
+        setThrottle(0);
+        setBrake(0);
+      }
       if (key === 'w') {
         const next = Math.min(1, d.throttle + 0.15);
         d.throttle = next;
@@ -932,15 +936,21 @@ export const App: React.FC = () => {
             }}
             throttle={throttle}
             onSetThrottle={(t) => {
+              if (driveSim.shunt) {
+                driveSim.stopShunt();
+                setBrake(0);
+              }
               setThrottle(t);
-              driveSim.shunt = false;
               driveSim.throttle = t;
               applyDriveState();
             }}
             brake={brake}
             onSetBrake={(b) => {
+              if (driveSim.shunt) {
+                driveSim.stopShunt();
+                setThrottle(0);
+              }
               setBrake(b);
-              driveSim.shunt = false;
               driveSim.brake = b;
               applyDriveState();
             }}

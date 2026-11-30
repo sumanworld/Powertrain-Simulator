@@ -159,6 +159,13 @@ export class ClutchMonitor {
     this.events = this.events.slice(0, 40);
   }
 
+  /** Drop the event in progress (e.g. when a new scenario resets simulation time). Completed events are kept. */
+  abortOpen() {
+    if (this.open?.kind === 'launch') this.launches = Math.max(0, this.launches - 1);
+    if (this.open?.kind === 'shift') this.shifts = Math.max(0, this.shifts - 1);
+    this.open = null;
+  }
+
   /** Energy of the event in progress, if any, for live display. */
   get live(): { kind: ClutchEventKind; label: string; energyKJ: number } | null {
     return this.open ? { kind: this.open.kind, label: this.open.label, energyKJ: this.open.energy } : null;
