@@ -29,7 +29,7 @@ const SHIFT_NOTES = [
   'Torque is ramped down to unload the gearbox. The selected ratio is still carrying rotation.',
   'Clamp is released. Watch the pressure plate and the falling transmitted torque.',
   'The old ratio is out. Output speed follows road motion while clutch torque is zero.',
-  'Engine speed and the free input shaft are controlled toward output RPM × target ratio. A lower gear needs higher input RPM.',
+  'The free input shaft is brought to output RPM × target ratio. Upshift: the countershaft brake slows it. Downshift: the engine speeds it up. The main box has no synchronisers.',
   'The target ratio is selected at matched shaft speed. The clutch remains open.',
   'Clamping rises. Any remaining mismatch transfers energy as clutch heat.',
   'Engine torque is restored through the new ratio.'

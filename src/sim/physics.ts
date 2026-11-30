@@ -1,3 +1,5 @@
+import { ActuationCounters, emptyCounters, countShift } from './gearbox';
+
 export const RATIOS = [0, 14.930, 11.673, 9.024, 7.056, 5.628, 4.400, 3.393, 2.653, 2.051, 1.604, 1.279, 1];
 export const MODEL = { finalDrive: 2.611, radius: 0.505, efficiency: 0.9 };
 
@@ -177,6 +179,9 @@ export class DriveSim {
   speedLimit: number = 90; // Default: 90 km/h (EU heavy vehicle statutory road speed limiter)
   isGovernorActive: boolean = false;
 
+  // Actuation events seen by the transmission control (illustrative, not a health score)
+  counters: ActuationCounters = emptyCounters();
+
   constructor() {
     this.reset();
   }
@@ -228,7 +233,8 @@ export class DriveSim {
       driveProgram: 'standard' as const,
       skipShiftEnabled: true,
       speedLimit: 90,
-      isGovernorActive: false
+      isGovernorActive: false,
+      counters: emptyCounters()
     });
   }
 
@@ -575,12 +581,16 @@ export class DriveSim {
 
     const delta = this.rpm() - this.input;
     this.locked = cap > 0 && this.gear !== 0 && !this.ecoRollActive && Math.abs(delta) < 0.1;
-    if (this.locked && rpm > 1100) this.launched = true;
+    if (this.locked && rpm > 1100 && !this.launched) {
+      this.launched = true;
+      this.counters = { ...this.counters, clutchEngagements: this.counters.clutchEngagements + 1 };
+    }
 
     this.heat = this.gear === 0 || cap === 0 || this.ecoRollActive ? 0 : Math.abs(this.tc * delta) / 9549.296586;
     this.energy += this.heat * dt;
 
     if (this.job && this.job.t >= DRIVE_PHASES.reduce((a, x) => a + x[1], 0) * this.shiftStretch) {
+      if (this.job.to !== this.job.from) this.counters = countShift(this.counters, this.job.from, this.job.to);
       this.gear = this.job.to;
       this.job = null;
       this.lastShift = this.time;

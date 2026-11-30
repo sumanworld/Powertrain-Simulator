@@ -78,19 +78,19 @@ export const INFO_DATA: Record<string, SubsystemInfo> = {
   },
   transmission: {
     n: '03 — TRANSMISSION / G 211-12',
-    title: 'Speed down. Torque up.',
-    p: 'PowerShift 3 automates the clutch and gear selection of a manual gearbox. Splitter, main and range functions provide twelve forward ratios. Helical gear pairs, selector rails and the clutch are shown in a conceptual cutaway; tooth counts and internal ratios are not production geometry.',
+    title: '2 × 3 × 2 = 12 gears.',
+    p: 'PowerShift 3 is an automated manual: an unsynchronised constant-mesh gearbox with a dry clutch, where the control unit and air-powered cylinders do the clutching and shifting. A front splitter gives each main gear a low and high step, the countershaft main box has three forward ratios plus reverse engaged by sliding dog collars, and a rear planetary range group switches between low (gears 1–6) and high (7–12). The cutaway is conceptual; tooth counts are not production geometry.',
     facts: [
-      ['14.930 : 1', 'First gear'],
-      ['1.000 : 1', 'Direct top gear'],
-      ['2,200 Nm', 'Maximum input torque'],
-      ['2 reverse', 'Catalogue splitter ratios']
+      ['14.930 : 1', 'Gear 1 = 1.279 × 2.653 × 4.40'],
+      ['1.000 : 1', 'Gear 12 = all stages direct'],
+      ['No synchros', 'Speeds matched electronically'],
+      ['Air-actuated', 'Clutch + gearshift module']
     ],
-    note: 'Open the clutch to disconnect the engine. Select neutral to remove the output power path. Input gears can still turn with the clutch engaged.',
+    note: 'Blue collars are engaged, amber are pulled to neutral, violet are matching speed or sliding in. Shift 6 → 7 to watch all three groups move: it is the range change. On an upshift the countershaft brake slows the input shaft; on a downshift the engine speeds it up.',
     steps: [
-      'Clutch couples the crankshaft to the input shaft.',
-      'Gear selection changes the input-to-output ratio.',
-      'Output shaft transfers torque to the propeller shaft.'
+      'Clutch actuator opens the dry clutch with compressed air; torque is interrupted.',
+      'Cylinders in the gearshift module move only the groups that change; the main box passes through neutral.',
+      'Input speed is matched (countershaft brake or engine), the collar slides in, and the clutch closes again.'
     ]
   },
   drivetrain: {

@@ -467,3 +467,34 @@
   }
 }
 
+
+/* Gear groups and power flow schematic */
+.gearbox-card{margin-top:14px}
+.gbx-status{padding:7px 14px;border-radius:5px;border:1px solid #617384;background:#283647;color:#becfde;font-size:13px}
+.gbx-status[data-live=on]{background:#163c32;color:#98e4c3;border-color:#426757}
+.gbx-svg-wrap{margin-top:14px;background:#0a141f;border:1px solid #213343;border-radius:8px;overflow-x:auto}
+.gbx-svg-wrap svg{display:block;width:100%;min-width:760px;height:auto}
+.gbx-title{font:600 13px system-ui,sans-serif;fill:#e3edf4}
+.gbx-small{font:12px ui-monospace,monospace;fill:#b7cad8}
+.gbx-tiny{font:11px system-ui,sans-serif;fill:#8fa6b8}
+.gbx-lane{font:12px ui-monospace,monospace}
+.gbx-flow{stroke-dasharray:10 8;animation:gbx-dash .7s linear infinite}
+.gbx-flow.gbx-reverse{animation-direction:reverse}
+@keyframes gbx-dash{to{stroke-dashoffset:-18}}
+@media (prefers-reduced-motion:reduce){.gbx-flow{animation:none}}
+.gbx-explain{margin:12px 0 4px;min-height:48px}
+.gbx-matrix{margin-top:12px;display:grid;gap:5px;overflow-x:auto}
+.gbx-mrow{display:grid;grid-template-columns:130px repeat(6,minmax(60px,1fr));gap:5px;align-items:center}
+.gbx-mhead span{font-size:12px;color:#9db7c9;text-align:center}
+.gbx-mhead:first-child{grid-template-columns:130px repeat(3,minmax(125px,2fr))}
+.gbx-mlabel{font-size:12px;color:#c7d4df}
+.gbx-cell{display:flex;flex-direction:column;align-items:center;padding:6px 4px;font:600 16px ui-monospace,monospace;background:#152330;border-color:#2c4152}
+.gbx-cell small{font:400 11px ui-monospace,monospace;color:#8fa6b8}
+.gbx-cell.is-current{background:#173d38;border-color:#63dfb0;color:#c2ffe6}
+.gbx-cell.is-from{border-color:#ffb665;color:#ffd3a0}
+.gbx-cell.is-target{background:#2a2350;border-color:#b8a0ff;color:#ddd0ff}
+.gbx-foot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.gbx-counters{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:#a7bdca}
+.gbx-counters b{color:#e3edf4;font-weight:500;margin-left:4px}
+.gbx-counters small{flex-basis:100%;color:#7f97a9;font-size:12px}
+.gbx-cell:disabled{opacity:.75}.gbx-cell.is-from:disabled,.gbx-cell.is-target:disabled{opacity:1}
