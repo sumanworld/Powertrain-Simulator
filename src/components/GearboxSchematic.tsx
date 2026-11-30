@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { MODEL } from '../sim/physics';
 import {
   ActuationCounters,
@@ -72,10 +72,8 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
   const [preview, setPreview] = useState<number | null>(null);
   const previewing = preview !== null && !job;
 
-  const snap: GearboxSnapshot = useMemo(
-    () => (previewing ? gearboxSnapshot(preview!, null) : gearboxSnapshot(ecoRollActive ? 0 : gear, job)),
-    [previewing, preview, gear, job, ecoRollActive]
-  );
+  // Not memoised: the drive simulator mutates its shift job in place, so phase changes keep the same object identity.
+  const snap: GearboxSnapshot = previewing ? gearboxSnapshot(preview!, null) : gearboxSnapshot(ecoRollActive ? 0 : gear, job);
   const speeds = shaftSpeeds(inputRpm, outputRpm, snap);
   const shown = snap.shown;
 
