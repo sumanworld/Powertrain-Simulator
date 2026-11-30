@@ -11,12 +11,14 @@ import { ClutchLab } from './components/ClutchLab';
 import { Metrics } from './components/Metrics';
 import { ExhaustCard } from './components/ExhaustCard';
 import { MechanismCard } from './components/MechanismCard';
+import { GearboxSchematic } from './components/GearboxSchematic';
 import { BsfcMap } from './components/BsfcMap';
 import { ResearchSection, ResearchSectionHandle } from './components/ResearchSection';
 import { Footer } from './components/Footer';
 
 import { DriveSim, converterResult, RATIOS, MODEL, fullTorque, limit, ease, DRIVE_PHASES } from './sim/physics';
 import { EngineAudio } from './sim/audio';
+import { gearboxSnapshot } from './sim/gearbox';
 import { SceneEngine } from './sim/scene';
 import { SimState, CalculatedValues, BenchShiftJob, ClutchBenchJob, ClutchHeatPoint } from './types';
 
@@ -26,7 +28,7 @@ const PHASES: [string, number, string][] = [
   ['Unload', 0.9, 'Reduce engine torque before moving the selector.'],
   ['Release', 0.9, 'Actuator releases clamp force; the disc can rotate separately.'],
   ['Neutral', 0.7, 'Disconnect the previous ratio; output speed is held by the test bench.'],
-  ['Match speeds', 2, 'Match input speed to output RPM × the target ratio. The AMT speed-control process is illustrated.'],
+  ['Match speeds', 2, 'Match input speed to output RPM × the target ratio: the countershaft brake slows it on an upshift, the engine raises it on a downshift (no synchronisers).'],
   ['Select gear', 0.9, 'Engage the target ratio only after speed matching.'],
   ['Re-engage', 1.4, 'Restore clamp force with the shafts at matching speed.'],
   ['Restore torque', 0.8, 'Ramp drive torque back in through the selected ratio.']
@@ -391,15 +393,16 @@ export const App: React.FC = () => {
   }, [handleSelectView]);
 
   const handleRequestShift = useCallback(
-    (direction: number) => {
+    (direction: number, stateOverride?: SimState) => {
       if (shiftJobRef.current || clutchJobRef.current) return false;
-      const from = simState.gear;
+      const base = stateOverride ?? simState;
+      const from = base.gear;
       const to = from + direction;
       if (![1, -1].includes(direction) || from < 1 || to < 1 || to > 12) {
         setLabMessage('Choose a forward gear with an adjacent ratio, or use the 6 → 7 demo.');
         return false;
       }
-      const c = calculate(simState);
+      const c = calculate(base);
       const target = c.output * RATIOS[to];
       if (target < 600 || target > 2000 || c.mode !== 'Locked') {
         setLabMessage(
@@ -413,7 +416,7 @@ export const App: React.FC = () => {
         from,
         to,
         output: c.output,
-        startRpm: simState.rpm,
+        startRpm: base.rpm,
         startInput: c.input,
         target,
         t: 0,
@@ -466,8 +469,9 @@ export const App: React.FC = () => {
     shiftJobRef.current = null;
     clutchJobRef.current = null;
     setBenchScenario('custom');
-    setSimState((prev) => ({
-      ...prev,
+    // Build the demo operating point explicitly so the shift request does not read a stale state.
+    const demoState: SimState = {
+      ...simState,
       rpm: 1500,
       gear: 6,
       load: 65,
@@ -478,11 +482,10 @@ export const App: React.FC = () => {
       inputRpm: 1500,
       coastOutput: 0,
       torqueScale: 1
-    }));
-    setTimeout(() => {
-      handleRequestShift(1);
-    }, 50);
-  }, [handleRequestShift]);
+    };
+    setSimState(demoState);
+    handleRequestShift(1, demoState);
+  }, [simState, handleRequestShift]);
 
   // Audio toggle
   const handleToggleAudio = useCallback(async () => {
@@ -801,6 +804,8 @@ export const App: React.FC = () => {
 
       // Render 3D Scene
       if (sceneEngineRef.current) {
+        const liveJob = mode === 'drive' ? d.job : shiftJobRef.current;
+        sceneEngineRef.current.gearbox = gearboxSnapshot(mode === 'drive' && d.ecoRollActive ? 0 : simState.gear, liveJob);
         const c = calculate(simState);
         const cv = converterResult(converterPump, converterRatio / 100, converterLock);
         sceneEngineRef.current.render(
@@ -1109,6 +1114,24 @@ export const App: React.FC = () => {
 
           <DetailPanel view={view} selectedStage={selectedStage} />
         </div>
+
+        {/* Gear groups and power flow through the PowerShift 3 box */}
+        {view !== 'converter' && (
+          <GearboxSchematic
+            mode={mode}
+            gear={simState.gear}
+            job={mode === 'drive' ? driveSim.job : benchShiftJob}
+            clamp={currentCalc.clamp}
+            clutchMode={currentCalc.mode}
+            engineRpm={simState.rpm}
+            inputRpm={currentCalc.input}
+            outputRpm={currentCalc.output}
+            transmitted={currentCalc.transmitted}
+            retarderStage={mode === 'drive' ? driveSim.retarderStage : 0}
+            ecoRollActive={mode === 'drive' && driveSim.ecoRollActive}
+            counters={mode === 'drive' ? driveSim.counters : undefined}
+          />
+        )}
 
         {/* Decision Panel (Drive Mode) */}
         {view !== 'converter' && mode === 'drive' && (

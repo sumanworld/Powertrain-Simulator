@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SimState, CalculatedValues } from '../types';
 import { converterResult } from './physics';
+import { GearboxSnapshot, gearboxSnapshot } from './gearbox';
 
 const T = THREE;
 const TAU = Math.PI * 2;
@@ -58,6 +59,8 @@ export class SceneEngine {
 
   gearsets: { upper: THREE.Group; lower: THREE.Group; ratio: number }[] = [];
   selectors: THREE.Mesh[] = [];
+  /** Set by the app each frame so the selector collars follow the splitter / main / range state. */
+  gearbox: GearboxSnapshot | null = null;
   inputShaft?: THREE.Group;
   outputShaft?: THREE.Group;
   propshaft?: THREE.Group;
@@ -112,6 +115,8 @@ export class SceneEngine {
       rubber: mat('#151b20', 0.03, 0.85),
       tread: mat('#252c30', 0.02, 0.88),
       blue: mat('#489db7', 0.5, 0.3),
+      amber: mat('#d9953f', 0.45, 0.35, { emissive: '#6b3a08', emissiveIntensity: 0.6 }),
+      violet: mat('#8f7ad8', 0.45, 0.35, { emissive: '#2e2266', emissiveIntensity: 0.6 }),
       copper: mat('#99705b', 0.78, 0.36),
       gold: mat('#cbae71', 0.82, 0.28),
       pipe: mat('#aab4b8', 0.9, 0.24),
@@ -1158,12 +1163,28 @@ export class SceneEngine {
     this.animateClutch(state, c, angle, inputAngle);
     this.animateConverter(state, converterPumpAngle, converterTurbineAngle, converterFlowTime, cv);
 
+    // Selector collars: 0 = splitter, 1 = main box, 2 = range group (matches the 3D tags).
+    const snap = this.gearbox ?? gearboxSnapshot(state.gear, null);
+    const keys = ['splitter', 'main', 'range'] as const;
+    const lanes: Record<(typeof keys)[number], (string | number)[]> = { splitter: ['L', 'H'], main: [1, 2, 3, 'R'], range: ['L', 'H'] };
     this.gearsets.forEach((s, i) => {
       const a = inputAngle / (1 + i);
       s.upper.rotation.z = a;
       s.lower.rotation.z = -a * s.ratio;
-      this.selectors[i].material = state.gear !== 0 ? this.materials.blue : this.materials.cast;
-      this.selectors[i].position.x = 0.03 + i * 0.51 + 0.16 + (state.gear !== 0 && Math.abs(state.gear) % 2 ? 0.04 : 0);
+      const key = keys[i];
+      const pos = snap.shown ? snap.shown[key] : 'N';
+      const idx = lanes[key].indexOf(pos as string | number);
+      const status = snap.selector[key];
+      this.selectors[i].material =
+        status === 'engaged' && idx >= 0
+          ? this.materials.blue
+          : status === 'neutral'
+          ? this.materials.amber
+          : status === 'synchronising' || status === 'engaging'
+          ? this.materials.violet
+          : this.materials.cast;
+      const offset = idx < 0 ? 0 : key === 'main' ? [-0.06, 0.0, 0.06, -0.09][idx] : idx === 0 ? -0.05 : 0.05;
+      this.selectors[i].position.x = 0.03 + i * 0.51 + 0.18 + offset;
     });
 
     if (this.propshaft) {
