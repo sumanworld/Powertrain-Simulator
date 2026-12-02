@@ -498,3 +498,26 @@
 .gbx-counters b{color:#e3edf4;font-weight:500;margin-left:4px}
 .gbx-counters small{flex-basis:100%;color:#7f97a9;font-size:12px}
 .gbx-cell:disabled{opacity:.75}.gbx-cell.is-from:disabled,.gbx-cell.is-target:disabled{opacity:1}
+
+/* Clutch heat and wear drivers */
+.clutch-wear-card{margin-top:14px}
+.cw-actions{display:flex;flex-wrap:wrap;gap:6px}.cw-actions button{font-size:13px}
+.cw-grid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(320px,1.7fr) minmax(220px,1fr);gap:26px;margin-top:18px}
+.cw-label{font-size:13px;color:var(--muted);margin:0 0 6px}
+.cw-temp{display:flex;align-items:baseline;gap:12px}.cw-temp strong{font:500 30px ui-monospace,monospace;color:#98e4c3}
+.cw-temp strong[data-band=warm]{color:#ffd3a0}.cw-temp strong[data-band=hot]{color:#ff8a6a}.cw-temp span{font-size:13px;color:var(--muted)}
+.cw-thermo{position:relative;height:12px;border-radius:6px;background:#1d2e3c;margin:10px 0 4px;overflow:hidden}
+.cw-thermo b{position:absolute;left:0;top:0;bottom:0;background:#63dfb0;transition:width .2s}
+.cw-thermo b[data-band=warm]{background:#ffb665}.cw-thermo b[data-band=hot]{background:#ff7a5a}
+.cw-thermo .cw-zone{position:absolute;top:0;bottom:0;right:0;z-index:0}.cw-thermo .cw-zone.warm{background:#3a2f1f}.cw-thermo .cw-zone.hot{background:#47231d}
+.cw-thermo b,.cw-thermo em{z-index:1}.cw-thermo em{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+.cw-live{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:14px 0;padding:10px;background:#0a141f;border-radius:6px;font-size:13px;color:#a7bdca}
+.cw-live strong{font:500 18px ui-monospace,monospace;color:#e3edf4}.cw-live span:last-child{grid-column:1/-1;color:#9fc3d6}
+.cw-chart-head{display:flex;justify-content:space-between;align-items:center}.cw-chart-head button{font-size:12px;padding:4px 9px}
+.cw-chart{width:100%;height:auto;display:block;margin-top:6px}.cw-axis{font:11px ui-monospace,monospace;fill:#8fa6b8}
+.cw-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:#a7bdca;margin-top:6px}.cw-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.cw-duty dl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:6px 0 0;font-size:14px}
+.cw-duty dt{color:var(--muted)}.cw-duty dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;color:#e3edf4}.cw-duty small{color:#8fa6b8}
+.cw-explain{margin-top:16px}
+@media(max-width:1180px){.cw-grid{grid-template-columns:1fr 1fr}.cw-grid>div:nth-child(2){grid-column:1/-1;grid-row:1}}
+@media(max-width:720px){.cw-grid{grid-template-columns:1fr}}

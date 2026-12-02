@@ -163,7 +163,9 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
           >
             <option value="ready">Ready at standstill</option>
             <option value="launch">Accelerate from rest</option>
+            <option value="flat40">40 t · flat start</option>
             <option value="hill">40 t · 5% hill start</option>
+            <option value="shunt">40 t · yard shunting (stop-start)</option>
             <option value="kickdown">50 km/h · try kickdown</option>
             <option value="braking">80 km/h · auxiliary braking test</option>
           </select>

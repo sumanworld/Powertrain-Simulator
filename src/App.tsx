@@ -12,6 +12,7 @@ import { Metrics } from './components/Metrics';
 import { ExhaustCard } from './components/ExhaustCard';
 import { MechanismCard } from './components/MechanismCard';
 import { GearboxSchematic } from './components/GearboxSchematic';
+import { ClutchWearCard } from './components/ClutchWearCard';
 import { BsfcMap } from './components/BsfcMap';
 import { ResearchSection, ResearchSectionHandle } from './components/ResearchSection';
 import { Footer } from './components/Footer';
@@ -598,6 +599,11 @@ export const App: React.FC = () => {
       const key = e.key.toLowerCase();
       const d = driveRef.current;
 
+      if (['w', 's', ' '].includes(key) && d.shunt) {
+        d.stopShunt();
+        setThrottle(0);
+        setBrake(0);
+      }
       if (key === 'w') {
         const next = Math.min(1, d.throttle + 0.15);
         d.throttle = next;
@@ -930,12 +936,20 @@ export const App: React.FC = () => {
             }}
             throttle={throttle}
             onSetThrottle={(t) => {
+              if (driveSim.shunt) {
+                driveSim.stopShunt();
+                setBrake(0);
+              }
               setThrottle(t);
               driveSim.throttle = t;
               applyDriveState();
             }}
             brake={brake}
             onSetBrake={(b) => {
+              if (driveSim.shunt) {
+                driveSim.stopShunt();
+                setThrottle(0);
+              }
               setBrake(b);
               driveSim.brake = b;
               applyDriveState();
@@ -1130,6 +1144,30 @@ export const App: React.FC = () => {
             retarderStage={mode === 'drive' ? driveSim.retarderStage : 0}
             ecoRollActive={mode === 'drive' && driveSim.ecoRollActive}
             counters={mode === 'drive' ? driveSim.counters : undefined}
+          />
+        )}
+
+        {/* Clutch heat, wear drivers and duty profile (Drive Mode) */}
+        {view !== 'converter' && mode === 'drive' && (
+          <ClutchWearCard
+            tempC={driveSim.monitor.tempC}
+            peakTempC={driveSim.monitor.peakTempC}
+            slipKw={driveSim.heat}
+            live={driveSim.monitor.live}
+            events={driveSim.monitor.events}
+            duty={driveSim.monitor.summary()}
+            launchGearOverride={driveSim.launchGearOverride}
+            onSetLaunchGear={(g) => {
+              driveSim.launchGearOverride = g;
+              if (driveSim.v < 0.1 && driveSim.range === 'D' && !driveSim.job) driveSim.gear = driveSim.launchGear();
+              applyDriveState();
+            }}
+            scenario={driveScenario}
+            onScenario={handleSelectDriveScenario}
+            onClear={() => {
+              driveSim.monitor.clear();
+              applyDriveState();
+            }}
           />
         )}
 
