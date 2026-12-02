@@ -649,6 +649,7 @@ export const App: React.FC = () => {
     if (mode === 'drive') {
       const d = driveRef.current;
       d.reset();
+      d.resetEnergy();
       setThrottle(0);
       setBrake(0);
       setMass(18000);
