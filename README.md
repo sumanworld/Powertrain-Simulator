@@ -28,6 +28,15 @@ npm run build
 npm run preview
 ```
 
+## Learn mode and shareable experiments
+
+The panel at the top of the page has 7 guided chapters: engine torque, the clutch, splitter × main box × range, a gear change in slow motion, final drive and differential, braking with the engine brake and retarder, and what wears the clutch. Each chapter sets up the view and scenario, explains what to watch in a few steps, and gives one hands-on experiment that is checked automatically.
+
+- **Step-through gear change:** tick "Pause at each shift phase" in the gear groups card. The simulation stops at each of the 7 phases until you press "Next phase".
+- **Share a setup:** "Copy link to this setup" puts the current experiment in the URL, for example `?view=clutch&scenario=hill&start=2` or `?lesson=shift`. Supported parameters are `lesson`, `view`, `scenario`, `mass`, `grade`, `program`, `start` (1 or 2) and `step=1`.
+
+The simulator is an educational model. Gear ratios, torque curve and component layout follow published reference data; internal geometry, control timings and clutch temperatures are illustrative and not calibrated Mercedes-Benz values.
+
 ## Features Ported
 
 1. **Interactive 3D Assembly**:

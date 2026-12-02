@@ -521,3 +521,22 @@
 .cw-explain{margin-top:16px}
 @media(max-width:1180px){.cw-grid{grid-template-columns:1fr 1fr}.cw-grid>div:nth-child(2){grid-column:1/-1;grid-row:1}}
 @media(max-width:720px){.cw-grid{grid-template-columns:1fr}}
+
+/* Step-through shift */
+.gbx-head-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.gbx-step{margin:0!important;font-size:13px}
+
+/* Guided lessons */
+.lesson-panel{margin:0 0 14px;padding:16px 18px;border:1px solid #2f5566;border-radius:10px;background:linear-gradient(180deg,#112432,#0f1c28)}
+.lesson-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}.lesson-head .eyebrow{margin-bottom:4px;color:#8de4f3}
+.lesson-intro{margin:0;font-size:14px;color:#bcd0dc}.lesson-tools{display:flex;gap:8px;flex-wrap:wrap}.lesson-tools button{font-size:13px}
+.lesson-chapters{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.lesson-chapters button{font-size:13px;display:flex;align-items:center;gap:7px;padding:6px 10px}
+.lesson-chapters button span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#24394a;font-size:11px}
+.lesson-chapters button[aria-pressed=true] span{background:var(--cyan);color:#07202b}
+.lesson-body{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr);gap:18px;margin-top:14px}
+.lesson-text h3{margin:0 0 8px;font-size:17px;font-weight:550}.lesson-text p{margin:0;font-size:15px;line-height:1.7;color:#d3e1ea;min-height:78px}
+.lesson-nav{display:flex;align-items:center;gap:10px;margin-top:12px}.lesson-nav span{font-size:13px;color:var(--muted)}
+.lesson-try{padding:12px 14px;border:1px dashed #4a6a7c;border-radius:8px;background:#0c1823}
+.lesson-try.is-done{border-style:solid;border-color:#63dfb0;background:#0f2620}.lesson-try.is-done .eyebrow{color:#98e4c3}
+.lesson-task{margin:0 0 6px;font-size:15px;color:#ecf3f8;line-height:1.55}.lesson-try button{font-size:12px;padding:5px 9px;margin-top:4px}
+@media(max-width:900px){.lesson-body{grid-template-columns:1fr}}
