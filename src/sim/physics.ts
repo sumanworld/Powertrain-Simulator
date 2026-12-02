@@ -130,6 +130,18 @@ export interface DriveResult {
   isGovernorActive: boolean;
 }
 
+/** Energy sinks while the truck runs. Positive = absorbing energy from the vehicle. */
+export interface EnergySinks {
+  engineBrake: number;
+  engineDrag: number;
+  retarder: number;
+  service: number;
+  road: number;
+  /** Climbing stores energy (+); a descent releases it (−). */
+  grade: number;
+}
+export const emptySinks = (): EnergySinks => ({ engineBrake: 0, engineDrag: 0, retarder: 0, service: 0, road: 0, grade: 0 });
+
 export class DriveSim {
   v: number = 0;
   w: number = (600 * Math.PI) / 30;
@@ -187,6 +199,14 @@ export class DriveSim {
   monitor: ClutchMonitor = new ClutchMonitor();
   /** 0 = automatic start-gear choice, otherwise force 1st or 2nd for experiments. Survives scenario changes. */
   launchGearOverride: 0 | 1 | 2 = 0;
+  /** Where the truck's kinetic/potential energy goes, kW (live) and kJ (accumulated since resetEnergy). */
+  sinkPower: EnergySinks = emptySinks();
+  sinkEnergy: EnergySinks = emptySinks();
+
+  resetEnergy() {
+    this.sinkEnergy = emptySinks();
+  }
+
   /** Teaching aid: the app pauses the simulation at every shift-phase change. Survives scenario changes. */
   stepThrough: boolean = false;
   /** Scripted stop-start manoeuvring (yard shunting). */
@@ -564,14 +584,17 @@ export class DriveSim {
 
     const rpm = this.rpm();
     const J = 4;
-    let te = fullTorque(limit(rpm, 600, 2000), this.topTorqueActive) * this.fuel * scale - (40 + rpm * 0.025) * (1 - this.fuel);
+    const dragTorque = (40 + rpm * 0.025) * (1 - this.fuel);
+    let ebTorque = 0;
+    let te = fullTorque(limit(rpm, 600, 2000), this.topTorqueActive) * this.fuel * scale - dragTorque;
 
     // 3-Stage High Performance Engine Brake (HPEB: up to 340 kW at 2,300 RPM)
     const effectiveBrakeStage = this.engineBrakeStage > 0 ? this.engineBrakeStage : this.engineBrake ? 2 : 0;
     if (effectiveBrakeStage > 0 && pedal < 0.02 && this.input > 650 && this.gear !== 0 && !this.ecoRollActive) {
       const stagePowerKw = effectiveBrakeStage === 1 ? 120 : effectiveBrakeStage === 2 ? 230 : 340;
       const brakeTorqueNm = (stagePowerKw * 9549.296586) / Math.max(800, rpm);
-      te -= brakeTorqueNm * limit(rpm / 2000, 0.4, 1.2);
+      ebTorque = brakeTorqueNm * limit(rpm / 2000, 0.4, 1.2);
+      te -= ebTorque;
     }
 
     te += limit((600 - rpm) * 12, 0, 850);
@@ -599,7 +622,8 @@ export class DriveSim {
     const resist = this.resistance();
 
     // Voith Secondary Water Retarder braking force (up to 3,500 Nm at driveline)
-    const retarderTorqueNm = (this.retarderStage / 5) * 3500;
+    // A hydrodynamic retarder needs rotor speed: its torque fades at low road speed (illustrative fade below ~25 km/h).
+    const retarderTorqueNm = (this.retarderStage / 5) * 3500 * limit((this.v * 3.6) / 25, 0, 1);
     const retarderBrakeForce = (retarderTorqueNm * MODEL.finalDrive) / MODEL.radius;
 
     const serviceBraking = this.brake * this.mass * 4;
@@ -619,6 +643,33 @@ export class DriveSim {
     this.v = Math.max(0, vf + (((this.tc * rr * eta) / this.mass) * dt));
     this.accel = (this.v - oldV) / dt;
     this.force = this.tc * rr * eta * this.direction;
+
+    // Energy bookkeeping (kW). Overrun: the wheels drive the engine through the clutch.
+    {
+      const v = this.v;
+      const toEngine = Math.max(0, -this.tc) * this.w / 1000;
+      const ebShare = ebTorque + dragTorque > 0 ? ebTorque / (ebTorque + dragTorque) : 0;
+      const wheelIn = Math.max(0, -this.force * this.direction) * v / 1000;
+      const rolling = this.mass * 9.81 * 0.006;
+      const aero = 0.5 * 1.225 * 6.5 * v * v;
+      const sp: EnergySinks = {
+        engineBrake: toEngine * ebShare,
+        engineDrag: toEngine * (1 - ebShare),
+        retarder: v > 0.05 ? (retarderBrakeForce * v) / 1000 : 0,
+        service: v > 0.05 ? (serviceBraking * v) / 1000 : 0,
+        // Rolling + air drag, plus driveline friction while the wheels drive the engine.
+        road: ((rolling + aero) * v) / 1000 + Math.max(0, wheelIn - toEngine),
+        grade: (this.mass * 9.81 * Math.sin(Math.atan(this.grade / 100)) * this.direction * v) / 1000
+      };
+      this.sinkPower = sp;
+      const e = this.sinkEnergy;
+      e.engineBrake += sp.engineBrake * dt;
+      e.engineDrag += sp.engineDrag * dt;
+      e.retarder += sp.retarder * dt;
+      e.service += sp.service * dt;
+      e.road += sp.road * dt;
+      e.grade += sp.grade * dt;
+    }
 
     if (this.gear !== 0 && !this.ecoRollActive) this.input = this.target(this.gear);
     else if (phase !== 3) this.input *= Math.exp(-dt / 0.8);
@@ -730,6 +781,7 @@ export class DriveSim {
     // reset() restarts simulation time, so an event still open would get a negative duration.
     this.monitor.abortOpen();
     this.reset();
+    this.resetEnergy();
     if (name === 'hill') {
       this.mass = 40000;
       this.grade = 5;
@@ -761,6 +813,17 @@ export class DriveSim {
       this.mass = 40000;
       this.grade = 0;
       this.throttle = 0.65;
+    } else if (name === 'descent') {
+      this.mass = 40000;
+      this.grade = -5;
+      this.v = 70 / 3.6;
+      this.gear = this.bestGear();
+      this.w = (this.target(this.gear) * Math.PI) / 30;
+      this.input = this.rpm();
+      this.clamp = 100;
+      this.locked = true;
+      this.launched = true;
+      this.reason = '40 t on a 5% descent at 70 km/h. Gravity keeps adding energy: hold the speed with the engine brake and retarder.';
     } else if (name === 'shunt') {
       this.mass = 40000;
       this.grade = 0;

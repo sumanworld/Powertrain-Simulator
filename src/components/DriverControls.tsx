@@ -168,6 +168,7 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
             <option value="shunt">40 t · yard shunting (stop-start)</option>
             <option value="kickdown">50 km/h · try kickdown</option>
             <option value="braking">80 km/h · auxiliary braking test</option>
+            <option value="descent">40 t · 5% descent at 70 km/h</option>
           </select>
 
           <div className="pair" style={{ marginTop: '12px' }}>

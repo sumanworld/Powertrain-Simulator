@@ -14,6 +14,8 @@ import { MechanismCard } from './components/MechanismCard';
 import { GearboxSchematic } from './components/GearboxSchematic';
 import { ClutchWearCard } from './components/ClutchWearCard';
 import { LessonPanel } from './components/LessonPanel';
+import { BrakingEnergyCard } from './components/BrakingEnergyCard';
+import { GlossaryCard } from './components/GlossaryCard';
 import { LESSONS, LessonContext } from './data/lessons';
 import { BsfcMap } from './components/BsfcMap';
 import { ResearchSection, ResearchSectionHandle } from './components/ResearchSection';
@@ -1323,6 +1325,33 @@ export const App: React.FC = () => {
           />
         )}
 
+        {/* Braking energy balance (Drive Mode) */}
+        {view !== 'converter' && mode === 'drive' && (
+          <BrakingEnergyCard
+            power={driveSim.sinkPower}
+            energy={driveSim.sinkEnergy}
+            speedKmh={Math.abs(driveSim.v * 3.6)}
+            engineBrakeStage={engineBrakeStage}
+            retarderStage={retarderStage}
+            serviceBrake={driveSim.brake}
+            onEngineBrake={(stg) => {
+              setEngineBrakeStage(stg);
+              driveSim.engineBrakeStage = stg;
+              applyDriveState();
+            }}
+            onRetarder={(stg) => {
+              setRetarderStage(stg);
+              driveSim.retarderStage = stg;
+              applyDriveState();
+            }}
+            onScenario={handleSelectDriveScenario}
+            onReset={() => {
+              driveSim.resetEnergy();
+              applyDriveState();
+            }}
+          />
+        )}
+
         {/* Decision Panel (Drive Mode) */}
         {view !== 'converter' && mode === 'drive' && (
           <DecisionPanel
@@ -1474,6 +1503,8 @@ export const App: React.FC = () => {
             />
           </div>
         )}
+
+        <GlossaryCard />
 
         {/* Complete Research Section */}
         <ResearchSection ref={researchRef} />

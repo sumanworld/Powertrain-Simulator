@@ -540,3 +540,29 @@
 .lesson-try.is-done{border-style:solid;border-color:#63dfb0;background:#0f2620}.lesson-try.is-done .eyebrow{color:#98e4c3}
 .lesson-task{margin:0 0 6px;font-size:15px;color:#ecf3f8;line-height:1.55}.lesson-try button{font-size:12px;padding:5px 9px;margin-top:4px}
 @media(max-width:900px){.lesson-body{grid-template-columns:1fr}}
+
+/* Braking energy */
+.braking-card{margin-top:14px}
+.be-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;margin-top:16px}
+.be-controls{display:grid;grid-template-columns:auto 1fr;gap:16px;margin-bottom:14px}.be-controls .pair button{font-size:13px;padding:6px 8px}
+.be-bars{display:grid;gap:7px;margin:6px 0 8px}
+.be-row{display:grid;grid-template-columns:170px 1fr 70px;gap:10px;align-items:center;font-size:13px;color:#c7d4df}
+.be-row b{font:500 13px ui-monospace,monospace;text-align:right;color:#e3edf4}
+.be-track{height:10px;background:#1b2b39;border-radius:5px;overflow:hidden}.be-track i{display:block;height:100%;transition:width .15s}
+.be-gravity .be-track i{background:repeating-linear-gradient(45deg,#ffb665,#ffb665 6px,#a0662a 6px,#a0662a 12px)}
+.be-stack{display:flex;height:18px;border-radius:5px;overflow:hidden;background:#1b2b39;margin:6px 0 12px}.be-stack i{display:block;height:100%}
+.be-list{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;margin:0}
+.be-list dt{color:#c7d4df}.be-list dt i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px}
+.be-list dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}.be-list small{color:#8fa6b8}
+.be-kpi{margin-top:14px;display:flex;align-items:baseline;gap:10px}.be-kpi strong{font:500 30px ui-monospace,monospace;color:#98e4c3}.be-kpi span{font-size:13px;color:var(--muted)}
+@media(max-width:900px){.be-grid{grid-template-columns:1fr}.be-controls{grid-template-columns:1fr}.be-row{grid-template-columns:130px 1fr 60px}}
+
+/* Glossary */
+.gl-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.gl-tools input{padding:8px 10px;background:#0f1a25;border:1px solid #344553;border-radius:7px;color:var(--text);min-width:220px}
+.gl-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px 22px;margin:0}
+.gl-list>div{border-top:1px solid #2b3e4e;padding-top:8px}.gl-list dt{font-weight:600;font-size:14px;color:#e7d8c2}
+.gl-list dd{margin:4px 0 0;font-size:14px;color:#b7c8d5;line-height:1.6}.gl-list small{color:#7fb9cc}
+.gl-limits{padding-left:0;list-style:none}.gl-limits li{font-size:14px;color:#b7c8d5;padding:4px 0}
+.gl-limits b{display:inline-block;min-width:110px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#98e4c3}
+.gl-limits li[data-status=illustrative] b{color:#ffd3a0}.gl-limits li[data-status="not modelled"] b{color:#ff8a6a}
