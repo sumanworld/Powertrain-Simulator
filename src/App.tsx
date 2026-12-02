@@ -13,6 +13,8 @@ import { ExhaustCard } from './components/ExhaustCard';
 import { MechanismCard } from './components/MechanismCard';
 import { GearboxSchematic } from './components/GearboxSchematic';
 import { ClutchWearCard } from './components/ClutchWearCard';
+import { LessonPanel } from './components/LessonPanel';
+import { LESSONS, LessonContext } from './data/lessons';
 import { BsfcMap } from './components/BsfcMap';
 import { ResearchSection, ResearchSectionHandle } from './components/ResearchSection';
 import { Footer } from './components/Footer';
@@ -333,6 +335,109 @@ export const App: React.FC = () => {
     },
     [handleSelectView]
   );
+
+  // Guided lessons
+  const [lessonIdx, setLessonIdx] = useState<number | null>(null);
+  const lessonBaseRef = useRef({ launches: 0, rangeChanges: 0, lastEventId: 0 });
+  const lessonFlagsRef = useRef({ serviceBrake: false, auxBrake: false, csBrake: false });
+  const [stepThrough, setStepThrough] = useState(false);
+
+  const setStepThroughMode = useCallback((on: boolean) => {
+    driveRef.current.stepThrough = on;
+    setStepThrough(on);
+    if (!on) setSimState((prev) => ({ ...prev, running: true }));
+  }, []);
+
+  /** Apply a shareable or lesson setup. Order matters: the scenario preset resets the truck. */
+  const applySetup = useCallback(
+    (o: { view?: string; scenario?: string; mass?: number; grade?: number; program?: 'standard' | 'eco' | 'power'; launchGear?: 0 | 1 | 2; stepThrough?: boolean; shiftStretch?: number; turn?: number }) => {
+      const d = driveRef.current;
+      if (mode !== 'drive') handleSetMode('drive');
+      d.launchGearOverride = o.launchGear ?? 0;
+      setStepThroughMode(!!o.stepThrough);
+      const stretch = o.shiftStretch ?? 2;
+      d.shiftStretch = stretch;
+      setShiftStretch(stretch);
+      if (o.scenario) handleSelectDriveScenario(o.scenario);
+      if (o.mass !== undefined) { d.mass = o.mass; setMass(o.mass); }
+      if (o.grade !== undefined) { d.grade = o.grade; setGrade(o.grade); }
+      if (o.program) { d.driveProgram = o.program; setDriveProgram(o.program); }
+      if (d.v < 0.1 && d.range === 'D' && !d.job) d.gear = d.launchGear();
+      if (o.view) handleSelectView(o.view);
+      setSimState((prev) => ({ ...prev, running: true, ...(o.turn !== undefined ? { turn: o.turn } : {}) }));
+    },
+    [mode, handleSetMode, handleSelectDriveScenario, handleSelectView, setStepThroughMode]
+  );
+
+  const startLesson = useCallback(
+    (idx: number) => {
+      applySetup(LESSONS[idx].setup);
+      const m = driveRef.current.monitor;
+      lessonBaseRef.current = { launches: m.launches, rangeChanges: m.rangeChanges, lastEventId: m.events[0]?.id ?? 0 };
+      lessonFlagsRef.current = { serviceBrake: false, auxBrake: false, csBrake: false };
+      setLessonIdx(idx);
+    },
+    [applySetup]
+  );
+
+  const exitLesson = useCallback(() => {
+    setLessonIdx(null);
+    setStepThroughMode(false);
+  }, [setStepThroughMode]);
+
+  const buildShareUrl = useCallback(() => {
+    const d = driveRef.current;
+    const q = new URLSearchParams();
+    if (lessonIdx !== null) q.set('lesson', LESSONS[lessonIdx].id);
+    else {
+      q.set('view', view);
+      q.set('scenario', driveScenario);
+      q.set('mass', String(d.mass));
+      q.set('grade', String(d.grade));
+      q.set('program', d.driveProgram);
+      if (d.launchGearOverride) q.set('start', String(d.launchGearOverride));
+      if (d.stepThrough) q.set('step', '1');
+    }
+    return `${window.location.origin}${window.location.pathname}?${q.toString()}`;
+  }, [lessonIdx, view, driveScenario]);
+
+  const copyShareUrl = useCallback(async () => {
+    const url = buildShareUrl();
+    window.history.replaceState(null, '', url);
+    try {
+      await navigator.clipboard.writeText(url);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [buildShareUrl]);
+
+  // Open a shared link once on load.
+  const sharedAppliedRef = useRef(false);
+  useEffect(() => {
+    if (sharedAppliedRef.current) return;
+    sharedAppliedRef.current = true;
+    const q = new URLSearchParams(window.location.search);
+    const lesson = q.get('lesson');
+    const li = lesson ? LESSONS.findIndex((l) => l.id === lesson) : -1;
+    if (li >= 0) {
+      startLesson(li);
+      return;
+    }
+    if (!q.get('scenario') && !q.get('view')) return;
+    const num = (k: string) => (q.get(k) !== null && !Number.isNaN(Number(q.get(k))) ? Number(q.get(k)) : undefined);
+    const prog = q.get('program');
+    const start = num('start');
+    applySetup({
+      view: q.get('view') ?? undefined,
+      scenario: q.get('scenario') ?? undefined,
+      mass: num('mass') !== undefined ? limit(num('mass')!, 8000, 60000) : undefined,
+      grade: num('grade') !== undefined ? limit(num('grade')!, -8, 8) : undefined,
+      program: prog === 'eco' || prog === 'power' || prog === 'standard' ? prog : undefined,
+      launchGear: start === 1 || start === 2 ? start : 0,
+      stepThrough: q.get('step') === '1'
+    });
+  }, [applySetup, startLesson]);
 
   // Bench actions
   const handleEngageClutch = useCallback(() => {
@@ -674,11 +779,25 @@ export const App: React.FC = () => {
           if (mode === 'drive') {
             dt = realDt * d.rate;
             driveAccumulatorRef.current += dt;
+            let pauseAtPhase = false;
             while (driveAccumulatorRef.current >= 0.005) {
+              const before = d.job ? d.job.phase : -1;
               d.step(0.005);
               driveAccumulatorRef.current -= 0.005;
+              const after = d.job ? d.job.phase : -1;
+              if (d.stepThrough && after >= 0 && after !== before) {
+                // Step-through teaching mode: stop at the start of every shift phase.
+                driveAccumulatorRef.current = 0;
+                pauseAtPhase = true;
+                break;
+              }
             }
+            // Lesson bookkeeping: remember which brakes were used since the chapter began.
+            if (d.brake > 0.02) lessonFlagsRef.current.serviceBrake = true;
+            if (d.engineBrakeStage > 0 || d.retarderStage > 0) lessonFlagsRef.current.auxBrake = true;
+            if (d.job && d.job.phase === 3 && d.job.to > d.job.from) lessonFlagsRef.current.csBrake = true;
             applyDriveState();
+            if (pauseAtPhase) setSimState((prev) => ({ ...prev, running: false }));
           } else {
             // Bench coupling step
             if (clutchJobRef.current) {
@@ -848,6 +967,27 @@ export const App: React.FC = () => {
   const driveSim = driveRef.current;
   const isBenchDisabled = !!shiftJobRef.current || !!clutchJobRef.current;
 
+  // Lesson check context (counters relative to when the chapter started)
+  const lessonCtx: LessonContext | null =
+    lessonIdx === null
+      ? null
+      : {
+          rpm: simState.rpm,
+          throttle: driveSim.throttle,
+          gear: driveSim.gear,
+          speedKmh: Math.abs(driveSim.v * 3.6),
+          clutchMode: currentCalc.mode,
+          turn: simState.turn,
+          launchesSinceStart: driveSim.monitor.launches - lessonBaseRef.current.launches,
+          rangeChangesSinceStart: driveSim.monitor.rangeChanges - lessonBaseRef.current.rangeChanges,
+          csBrakeUsesSinceStart: lessonFlagsRef.current.csBrake ? 1 : 0,
+          serviceBrakeUsedSinceStart: lessonFlagsRef.current.serviceBrake,
+          auxBrakeUsedSinceStart: lessonFlagsRef.current.auxBrake,
+          hillStartGears: driveSim.monitor.events
+            .filter((e) => e.id > lessonBaseRef.current.lastEventId && e.kind === 'launch' && e.massT >= 39 && e.gradePct >= 4)
+            .map((e) => Number(e.label.slice(-1)))
+        };
+
   // Text status strings
   const flowStatus =
     shiftJobRef.current
@@ -908,6 +1048,14 @@ export const App: React.FC = () => {
           mode={mode}
           onSetMode={handleSetMode}
           onOpenResearch={() => researchRef.current?.open()}
+        />
+
+        <LessonPanel
+          activeIdx={lessonIdx}
+          ctx={lessonCtx}
+          onStart={startLesson}
+          onExit={exitLesson}
+          onCopyLink={copyShareUrl}
         />
 
         <SoundBar
@@ -1144,6 +1292,10 @@ export const App: React.FC = () => {
             retarderStage={mode === 'drive' ? driveSim.retarderStage : 0}
             ecoRollActive={mode === 'drive' && driveSim.ecoRollActive}
             counters={mode === 'drive' ? driveSim.counters : undefined}
+            stepThrough={mode === 'drive' ? stepThrough : undefined}
+            onSetStepThrough={setStepThroughMode}
+            pausedAtPhase={mode === 'drive' && stepThrough && !simState.running && !!driveSim.job}
+            onNextPhase={() => setSimState((prev) => ({ ...prev, running: true }))}
           />
         )}
 

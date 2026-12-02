@@ -25,6 +25,11 @@ interface GearboxSchematicProps {
   retarderStage: number;
   ecoRollActive?: boolean;
   counters?: ActuationCounters;
+  /** Drive mode only: pause at every shift phase (teaching aid). */
+  stepThrough?: boolean;
+  onSetStepThrough?: (on: boolean) => void;
+  pausedAtPhase?: boolean;
+  onNextPhase?: () => void;
 }
 
 const n0 = (v: number) => Math.round(v).toLocaleString('en-US');
@@ -67,7 +72,11 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
   transmitted,
   retarderStage,
   ecoRollActive = false,
-  counters
+  counters,
+  stepThrough,
+  onSetStepThrough,
+  pausedAtPhase,
+  onNextPhase
 }) => {
   const [preview, setPreview] = useState<number | null>(null);
   const previewing = preview !== null && !job;
@@ -227,6 +236,18 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
           <p className="eyebrow">G 211-12 · PowerShift 3 · how the 12 gears are made</p>
           <h3>Gear groups and power flow</h3>
         </div>
+        <div className="gbx-head-tools">
+          {stepThrough !== undefined && onSetStepThrough && (
+            <label className="check gbx-step">
+              <input type="checkbox" checked={stepThrough} onChange={(e) => onSetStepThrough(e.target.checked)} />
+              Pause at each shift phase
+            </label>
+          )}
+          {pausedAtPhase && onNextPhase && (
+            <button className="primary" onClick={onNextPhase}>
+              Next phase ▸
+            </button>
+          )}
         <span className="gbx-status" data-live={live ? 'on' : 'off'}>
           {previewing
             ? `Previewing gear ${preview} path`
@@ -242,6 +263,7 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
               : `Gear ${gear} · engine drives wheels`
             : `Gear ${gear} · torque path open`}
         </span>
+        </div>
       </div>
 
       <div className="gbx-svg-wrap">

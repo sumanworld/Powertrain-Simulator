@@ -187,6 +187,8 @@ export class DriveSim {
   monitor: ClutchMonitor = new ClutchMonitor();
   /** 0 = automatic start-gear choice, otherwise force 1st or 2nd for experiments. Survives scenario changes. */
   launchGearOverride: 0 | 1 | 2 = 0;
+  /** Teaching aid: the app pauses the simulation at every shift-phase change. Survives scenario changes. */
+  stepThrough: boolean = false;
   /** Scripted stop-start manoeuvring (yard shunting). */
   shunt: boolean = false;
   shuntPhase: 'go' | 'stop' | 'wait' = 'go';
