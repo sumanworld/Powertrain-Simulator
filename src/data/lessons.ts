@@ -118,7 +118,7 @@ export const LESSONS: Lesson[] = [
     steps: [
       'Heavy trucks slow down mainly with wear-free brakes. The engine brake (up to three stages) makes the engine absorb energy through the driveline.',
       'The optional secondary retarder sits on the gearbox output. A rotor churns oil against a stator and turns motion into heat, which goes to the engine cooling system. It has no friction parts.',
-      'Watch the power-flow line turn amber: energy now flows from the wheels back into the driveline.'
+      'Watch the power-flow line turn amber: energy now flows from the wheels back into the driveline. The "Where the braking energy goes" card shows how much each brake absorbs and what share avoided friction-brake wear.'
     ],
     tryThis: 'Slow from 80 km/h to below 50 km/h using only the engine brake and the retarder, without the service brake.',
     hint: 'Press B for engine brake stages and R for retarder stages. Keep the brake pedal at 0.',
