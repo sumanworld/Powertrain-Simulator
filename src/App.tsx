@@ -384,6 +384,7 @@ export const App: React.FC = () => {
       lessonBaseRef.current = { launches: m.launches, rangeChanges: m.rangeChanges, lastEventId: m.events[0]?.id ?? 0 };
       lessonFlagsRef.current = { serviceBrake: false, auxBrake: false, csBrake: false, dragSync: false };
       setLessonIdx(idx);
+      setLearnTab('experiments');
       setCourseId(null);
       sceneEngineRef.current?.spotlight(null);
     },
