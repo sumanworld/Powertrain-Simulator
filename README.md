@@ -30,7 +30,9 @@ npm run preview
 
 ## Learn mode and shareable experiments
 
-The panel at the top of the page has 7 guided chapters: engine torque, the clutch, splitter × main box × range, a gear change in slow motion, final drive and differential, braking with the engine brake and retarder, and what wears the clutch. Each chapter sets up the view and scenario, explains what to watch in a few steps, and gives one hands-on experiment that is checked automatically.
+The panel at the top of the page has 8 guided chapters: engine torque, the clutch, splitter × main box × range, a gear change in slow motion, the countershaft and its brake, final drive and differential, braking with the engine brake and retarder, and what wears the clutch. Each chapter sets up the view and scenario, explains what to watch in a few steps, and gives one hands-on experiment that is checked automatically.
+
+**Speed matching.** The main box has no synchronisers. During a shift the main-box collar goes to neutral, so the input shaft and countershaft spin free. On an upshift the countershaft brake slows them to output speed × new ratio; on a downshift the clutch closes briefly so the engine can lift them. The "Match speeds" phase lasts until the gap is within 20 rpm, so its length now depends on the gap and the truck. You can switch the countershaft brake off to see an upshift take seconds instead of a fraction of one, and on a steep hill fail. Inertia, drag and brake torque are illustrative values.
 
 - **Step-through gear change:** tick "Pause at each shift phase" in the gear groups card. The simulation stops at each of the 7 phases until you press "Next phase".
 - **Share a setup:** "Copy link to this setup" puts the current experiment in the URL, for example `?view=clutch&scenario=hill&start=2` or `?lesson=shift`. Supported parameters are `lesson`, `view`, `scenario`, `mass`, `grade`, `program`, `start` (1 or 2) and `step=1`.

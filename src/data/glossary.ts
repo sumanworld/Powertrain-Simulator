@@ -17,7 +17,9 @@ export const GLOSSARY: GlossaryEntry[] = [
   { term: 'Range group', group: 'Gearbox', meaning: 'Planetary stage at the rear: low range for gears 1–6, high (direct) for 7–12. 2 × 3 × 2 = 12 gears.', where: 'Gear groups card, third box' },
   { term: 'Dog clutch (sliding collar)', group: 'Gearbox', meaning: 'Toothed collar that locks a gear to its shaft. It can only engage when both sides turn at nearly the same speed.' },
   { term: 'Unsynchronised', group: 'Gearbox', meaning: 'No synchroniser cones in the main box. The control unit matches shaft speeds electronically before the collar slides in.' },
-  { term: 'Countershaft brake', group: 'Gearbox', meaning: 'Small brake that slows the countershaft and input shaft on an upshift so the new gear can engage.', where: 'Gear groups card, lights up in "Match speeds"' },
+  { term: 'Countershaft', group: 'Gearbox', meaning: 'Shaft parallel to the main shaft, driven by the input through the splitter gears. Its gears mesh with the main-box gears; a sliding collar picks which one drives the main shaft.', where: 'Gear groups card, "Countershaft and speed matching"; 3D transmission view' },
+  { term: 'Countershaft brake', group: 'Gearbox', meaning: 'Small friction brake on the countershaft. On an upshift, with the clutch open and the box in neutral, it slows the countershaft and input shaft to the new gear’s speed and releases just before the collar slides in. Not used on downshifts.', where: 'Gear groups card, lights up while it acts; try switching it off' },
+  { term: 'Dog clash', group: 'Gearbox', meaning: 'When a sliding collar meets its gear with too large a speed difference, the dog teeth ratchet instead of sliding in. Speed matching exists to prevent it.', where: 'Gear groups card, counters and speed-gap gauge' },
   { term: 'Range change', group: 'Gearbox', meaning: 'The 6 ↔ 7 shift. Splitter, main box and range group all change at once; it is the largest ratio step.', where: 'Learn chapter 3' },
   { term: 'Skip shift', group: 'Gearbox', meaning: 'Upshift that jumps a gear (for example 2 → 4) when load is light and the road is flat.' },
   { term: 'Dry clutch', group: 'Clutch', meaning: 'Single friction plate between the flywheel and gearbox input. Pressure plate, clutch plate and release bearing make up the kit.', where: 'Clutch view' },
@@ -47,6 +49,7 @@ export const MODEL_LIMITS: { item: string; status: 'reference' | 'illustrative' 
   { item: 'Engine torque curve (2,200 Nm plateau, 330 kW) and final drive', status: 'reference' },
   { item: 'Internal gearbox layout, tooth counts, which stage pair is direct', status: 'illustrative' },
   { item: 'Shift timing, shift thresholds and control logic', status: 'illustrative' },
+  { item: 'Speed matching: shaft inertia, drag, countershaft-brake torque, clash threshold', status: 'illustrative' },
   { item: 'Clutch temperature and brake powers', status: 'illustrative' },
   { item: 'PPC, crawler and rocking modes, 16-speed and overdrive gearboxes', status: 'not modelled' }
 ];

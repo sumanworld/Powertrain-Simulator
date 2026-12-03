@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { MODEL } from '../sim/physics';
+import React, { useRef, useState } from 'react';
+import { MODEL, SYNC, SyncState } from '../sim/physics';
 import {
   ActuationCounters,
   GearboxSnapshot,
@@ -30,6 +30,12 @@ interface GearboxSchematicProps {
   onSetStepThrough?: (on: boolean) => void;
   pausedAtPhase?: boolean;
   onNextPhase?: () => void;
+  /** Drive mode: live speed match while the box is in neutral, and its target input speed. */
+  sync?: SyncState | null;
+  syncTarget?: number;
+  lastSync?: (SyncState & { from: number; to: number }) | null;
+  csBrakeEnabled?: boolean;
+  onToggleCsBrake?: (on: boolean) => void;
 }
 
 const n0 = (v: number) => Math.round(v).toLocaleString('en-US');
@@ -76,7 +82,12 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
   stepThrough,
   onSetStepThrough,
   pausedAtPhase,
-  onNextPhase
+  onNextPhase,
+  sync,
+  syncTarget,
+  lastSync,
+  csBrakeEnabled,
+  onToggleCsBrake
 }) => {
   const [preview, setPreview] = useState<number | null>(null);
   const previewing = preview !== null && !job;
@@ -170,8 +181,8 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
           height={156}
           rx="8"
           fill="#111d2a"
-          stroke={moving && job ? STATUS_COLOR[sel] : '#2e4558'}
-          strokeWidth={moving && job ? 2 : 1}
+          stroke={job && (moving || sel !== 'engaged') ? STATUS_COLOR[sel] : '#2e4558'}
+          strokeWidth={job && (moving || sel !== 'engaged') ? 2 : 1}
         />
         <text x={gdef.x + gdef.w / 2} y={Y - 88} textAnchor="middle" className="gbx-title">
           {gdef.title}
@@ -355,6 +366,20 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
         </svg>
       </div>
 
+      {mode === 'drive' && onToggleCsBrake && (
+        <SpeedMatchPanel
+          sync={job && (job.phase === 2 || job.phase === 3) ? sync ?? null : null}
+          phase={job?.phase ?? -1}
+          inputRpm={inputRpm}
+          target={syncTarget ?? 0}
+          countershaftRpm={speeds.countershaft}
+          splitterRatio={inputRpm > 1 ? inputRpm / Math.max(speeds.countershaft, 1) : 1}
+          lastSync={lastSync ?? null}
+          csBrakeEnabled={csBrakeEnabled ?? true}
+          onToggleCsBrake={onToggleCsBrake}
+        />
+      )}
+
       <p className="explain gbx-explain">
         {previewing
           ? `Gear ${preview} = splitter ${groupsForGear(preview!)!.splitter === 'L' ? 'low' : 'high'} × main ${groupsForGear(preview!)!.main} × range ${
@@ -363,8 +388,8 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
           : job && plan
           ? `${plan.summary} ${
               plan.syncMethod === 'countershaft-brake'
-                ? 'Upshift: the input shaft must slow down, so the countershaft brake pulls it to the new speed.'
-                : 'Downshift: the input shaft must speed up, so the engine raises its speed before the collar slides in.'
+                ? 'Upshift: the main-box collar goes to neutral so the countershaft spins free, and the countershaft brake pulls it and the input shaft down to the new speed.'
+                : 'Downshift: the main-box collar goes to neutral and the clutch closes briefly so the engine can raise the input shaft and countershaft before the collar slides in.'
             } There are no synchronisers in the main box; the control unit matches speeds electronically.`
           : 'Power enters through the clutch, is split (low/high), stepped down in the main box (1/2/3), then multiplied again by the range planetary (low for gears 1–6, high for 7–12). Click a gear below to trace its path.'}
       </p>
@@ -443,9 +468,135 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
           <span>
             Clutch engagements <b>{counters.clutchEngagements}</b>
           </span>
+          <span>
+            Dog clashes <b>{counters.dogClashes}</b>
+          </span>
           <small>Events the transmission control sees during this drive. Not a health score.</small>
         </div>
       )}
     </section>
+  );
+};
+
+const METHOD_TEXT: Record<SyncState['method'], string> = {
+  'countershaft-brake': 'countershaft brake',
+  'engine-speed-up': 'engine speed-up through the clutch',
+  'drag-only': 'shaft drag only (brake off)'
+};
+
+/**
+ * Countershaft close-up and the speed match that replaces synchronisers.
+ * The gap gauge shows input speed minus the target (output speed × new ratio):
+ * green = close enough for the dog teeth to slide in, amber = they would clash.
+ */
+const SpeedMatchPanel: React.FC<{
+  sync: SyncState | null;
+  phase: number;
+  inputRpm: number;
+  target: number;
+  countershaftRpm: number;
+  splitterRatio: number;
+  lastSync: (SyncState & { from: number; to: number }) | null;
+  csBrakeEnabled: boolean;
+  onToggleCsBrake: (on: boolean) => void;
+}> = ({ sync, phase, inputRpm, target, countershaftRpm, splitterRatio, lastSync, csBrakeEnabled, onToggleCsBrake }) => {
+  const active = !!sync;
+  const gap = active ? inputRpm - target : 0;
+  const span = 800; // gauge covers ±800 rpm
+  const px = (rpm: number) => 200 + (Math.max(-span, Math.min(span, rpm)) / span) * 180;
+  const brakeOn = !!sync?.brakeOn;
+  const assistOn = !!sync?.assistOn;
+  const gapColor = Math.abs(gap) <= SYNC.aim ? '#63dfb0' : Math.abs(gap) <= SYNC.clash ? '#ffd27a' : '#ffb665';
+  // Spin markers turn with shaft speed (slowed 20×) so you can see the countershaft slow down.
+  const spinRef = useRef({ last: 0, input: 0, cs: 0 });
+  const now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
+  const sr = spinRef.current;
+  const dt = sr.last ? Math.min(0.1, now - sr.last) : 0;
+  sr.last = now;
+  sr.input = (sr.input + (inputRpm / 60) * 360 * dt * 0.05) % 360;
+  sr.cs = (sr.cs + (countershaftRpm / 60) * 360 * dt * 0.05) % 360;
+  const spin = (rpm: number) => (rpm === inputRpm ? sr.input : sr.cs);
+
+  let status: string;
+  if (!active) {
+    status = lastSync
+      ? lastSync.clashed
+        ? `Last shift ${lastSync.from} → ${lastSync.to}: the ${METHOD_TEXT[lastSync.method]} left ${Math.round(Math.abs(lastSync.mismatch ?? 0))} rpm after ${lastSync.time.toFixed(2)} s, so the dog teeth clashed before engaging.`
+        : `Last shift ${lastSync.from} → ${lastSync.to}: a ${Math.round(Math.abs(lastSync.startInput - lastSync.startTarget))} rpm gap was closed in ${lastSync.time.toFixed(2)} s by the ${METHOD_TEXT[lastSync.method]}${
+            lastSync.brakeKJ > 0 ? `, turning ${lastSync.brakeKJ.toFixed(1)} kJ into heat in the brake` : ''
+          }.`
+      : 'Shift to watch the input shaft and countershaft being brought to the new gear’s speed.';
+  } else if (phase === 2) {
+    status = 'Box in neutral: the input shaft and countershaft now spin free of both engine and wheels.';
+  } else {
+    status = brakeOn
+      ? 'Countershaft brake ON: it slows the countershaft and, through the splitter gears, the input shaft.'
+      : assistOn
+      ? 'Clutch closed briefly in neutral: the engine, held just above the target, pulls the input shaft up.'
+      : sync!.method === 'drag-only'
+      ? 'No countershaft brake: only oil and bearing drag slow the shafts, so the truck waits without drive.'
+      : 'Released just before the match so the shaft does not undershoot.';
+  }
+
+  return (
+    <div className="gbx-sync" aria-label="Countershaft and speed matching">
+      <div className="gbx-sync-head">
+        <strong>Countershaft and speed matching</strong>
+        <label className="check">
+          <input type="checkbox" checked={csBrakeEnabled} onChange={(e) => onToggleCsBrake(e.target.checked)} />
+          Countershaft brake working
+        </label>
+      </div>
+      <svg viewBox="0 0 400 120" className="gbx-sync-svg" role="img" aria-label="Input shaft, splitter gear pair, countershaft and brake">
+        {/* input shaft */}
+        <line x1="10" y1="30" x2="170" y2="30" stroke="#8fa3b3" strokeWidth="6" strokeLinecap="round" />
+        <text x="178" y="34" className="gbx-tiny">input shaft · {n0(inputRpm)} rpm</text>
+        {/* splitter pair */}
+        <g transform={`translate(120 30) rotate(${spin(inputRpm)})`}>
+          <circle r="16" fill="#1b2c3a" stroke="#c9d5de" strokeWidth="2" strokeDasharray="4 3" />
+          <line x1="0" y1="-16" x2="0" y2="16" stroke="#c9d5de" />
+        </g>
+        <g transform={`translate(120 72) rotate(${-spin(countershaftRpm)})`}>
+          <circle r="22" fill="#2a2414" stroke="#e2c27a" strokeWidth="2" strokeDasharray="5 3" />
+          <line x1="0" y1="-22" x2="0" y2="22" stroke="#e2c27a" />
+        </g>
+        <text x="148" y="56" className="gbx-tiny">splitter pair ×{splitterRatio.toFixed(3)}</text>
+        {/* countershaft */}
+        <line x1="40" y1="72" x2="340" y2="72" stroke="#e2c27a" strokeWidth="7" strokeLinecap="round" />
+        {[200, 250, 300].map((x, i) => (
+          <g key={x} transform={`translate(${x} 72) rotate(${-spin(countershaftRpm)})`}>
+            <circle r={14 - i * 2} fill="#2a2414" stroke="#b99a58" strokeDasharray="3 3" />
+          </g>
+        ))}
+        <text x="250" y="104" textAnchor="middle" className="gbx-tiny">countershaft · {n0(countershaftRpm)} rpm</text>
+        {/* brake at the front end */}
+        <rect x="24" y="56" width="22" height="32" rx="4" fill={brakeOn ? '#14404c' : '#131f2b'} stroke={brakeOn ? '#62d8ee' : '#2a3d4e'} strokeWidth={brakeOn ? 2 : 1} />
+        <text x="35" y="104" textAnchor="middle" className="gbx-tiny" fill={brakeOn ? '#a8eaff' : csBrakeEnabled ? undefined : '#ffb665'}>
+          {csBrakeEnabled ? (brakeOn ? 'brake ON' : 'brake') : 'brake off'}
+        </text>
+      </svg>
+
+      <div className="gbx-gap" aria-label="Speed gap to the new gear">
+        <svg viewBox="0 -8 400 56" className="gbx-sync-svg">
+          <rect x={px(-SYNC.clash)} y="14" width={px(SYNC.clash) - px(-SYNC.clash)} height="14" fill="#3a3018" />
+          <rect x={px(-SYNC.aim)} y="14" width={px(SYNC.aim) - px(-SYNC.aim)} height="14" fill="#1d4a3c" />
+          <line x1="20" y1="21" x2="380" y2="21" stroke="#2e4558" />
+          <line x1="200" y1="8" x2="200" y2="34" stroke="#63dfb0" />
+          <text x="20" y="44" className="gbx-tiny">input too slow −{span}</text>
+          <text x="380" y="44" textAnchor="end" className="gbx-tiny">+{span} input too fast</text>
+          <text x="200" y="6" textAnchor="middle" className="gbx-tiny">target {active ? n0(target) : '—'} rpm</text>
+          {active && <circle cx={px(gap)} cy="21" r="7" fill={gapColor} />}
+        </svg>
+        <span className="gbx-gap-read" style={{ color: active ? gapColor : undefined }}>
+          {active ? `${gap >= 0 ? '+' : '−'}${n0(Math.abs(gap))} rpm · ${sync!.time.toFixed(2)} s` : 'idle'}
+        </span>
+      </div>
+      <p className="small gbx-sync-note">{status}</p>
+      <p className="small gbx-sync-note">
+        The countershaft carries the gears that mesh with the main-box gears; the brake acts on it and, through the splitter pair, on
+        the input shaft. Green band: within {SYNC.aim} rpm, the collar can slide in. Amber: above {SYNC.clash} rpm the dog teeth would clash. The
+        gauge is the speed gap between the free input side and output speed × new ratio. Values are illustrative.
+      </p>
+    </div>
   );
 };

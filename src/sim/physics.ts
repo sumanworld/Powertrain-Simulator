@@ -99,6 +99,62 @@ export interface DriveShiftJob {
   phaseTime?: number;
   phaseDuration?: number;
   overallProgress?: number;
+  /** Seconds spent in the current phase (simulation time). */
+  phaseT?: number;
+  /** Durations of the phases already completed. */
+  doneT?: number[];
+  /** Live speed-matching state while the box is in neutral (phases 2–3). */
+  sync?: SyncState;
+  /** Set once the control unit has given up on the planned gear and picked another. */
+  retargeted?: boolean;
+  /** Mirrors sync.brakeOn so the gearbox snapshot can light the countershaft brake only while it actually acts. */
+  csBrakeOn?: boolean;
+}
+
+/**
+ * Speed matching in an unsynchronised box (illustrative values).
+ * With the clutch open and the box in neutral, the free side is the clutch disc,
+ * input shaft, splitter gears and countershaft. Its speed only changes through:
+ *  - oil churning and bearing drag (always, slows it gently),
+ *  - the countershaft brake (upshift: slows it hard, released just before the match),
+ *  - the clutch closing briefly while the engine runs above the target (downshift).
+ * Torques and inertia are referred to the input shaft.
+ */
+export const SYNC = {
+  /** Inertia of the free side referred to the input shaft, kg·m². */
+  inertia: 0.3,
+  /** Countershaft-brake torque referred to the input shaft, Nm. */
+  brakeTorque: 70,
+  /** Drag torque = a + b·rpm, Nm. */
+  dragA: 4,
+  dragB: 0.004,
+  /** Speed difference the control unit aims for before sliding the collar in, rpm. */
+  aim: 20,
+  /** Above this difference at engagement the dog teeth clash (ratchet) instead of sliding in, rpm. */
+  clash: 60,
+  /** The control unit gives up waiting and engages anyway after this long, s. */
+  timeout: 2.5,
+  /** Clutch torque per rpm of slip while the clutch is briefly closed to lift the input shaft, Nm/rpm. */
+  assistGain: 0.6,
+  assistMax: 400,
+  /** The engine is held this far above the target so the clutch can pull the input up to it, rpm. */
+  engineLead: 40
+};
+
+export interface SyncState {
+  method: 'countershaft-brake' | 'engine-speed-up' | 'drag-only';
+  startInput: number;
+  startTarget: number;
+  /** Seconds spent matching (real time, slow-motion factor removed). */
+  time: number;
+  brakeOn: boolean;
+  /** Clutch briefly closed to lift the input shaft (downshift). */
+  assistOn: boolean;
+  /** Energy turned into heat by the countershaft brake, kJ. */
+  brakeKJ: number;
+  /** Speed difference when the collar was told to slide in, rpm. Set when matching ends. */
+  mismatch?: number;
+  clashed?: boolean;
 }
 
 export interface DriveResult {
@@ -209,6 +265,10 @@ export class DriveSim {
 
   /** Teaching aid: the app pauses the simulation at every shift-phase change. Survives scenario changes. */
   stepThrough: boolean = false;
+  /** Experiment: switch the countershaft brake off to see how long an upshift takes on drag alone. Survives scenario changes. */
+  csBrakeEnabled: boolean = true;
+  /** Result of the most recent speed match, for the gearbox card. */
+  lastSync: (SyncState & { from: number; to: number }) | null = null;
   /** Scripted stop-start manoeuvring (yard shunting). */
   shunt: boolean = false;
   shuntPhase: 'go' | 'stop' | 'wait' = 'go';
@@ -245,6 +305,7 @@ export class DriveSim {
       time: 0,
       lastShift: -10,
       job: null,
+      lastSync: null,
       events: [],
       reason: 'Ready in D. Raise the accelerator to begin a controlled clutch launch.',
       locked: false,
@@ -334,6 +395,124 @@ export class DriveSim {
     );
   }
 
+  /** Called when the box reaches neutral: decide how the free input side will be brought to the new speed. */
+  private startSync(j: DriveShiftJob) {
+    const up = j.to > j.from;
+    j.sync = {
+      method: up ? (this.csBrakeEnabled ? 'countershaft-brake' : 'drag-only') : 'engine-speed-up',
+      startInput: this.input,
+      startTarget: this.target(j.to),
+      time: 0,
+      brakeOn: false,
+      assistOn: false,
+      brakeKJ: 0
+    };
+    j.csBrakeOn = false;
+  }
+
+  /** Free-side dynamics while the box is in neutral (phase 2) and while matching speeds (phase 3). */
+  private syncStep(j: DriveShiftJob, dt: number, phase: number) {
+    const s = j.sync;
+    if (!s) return;
+    // Slow motion stretches the shift for teaching; scale the physics so the match takes the same share of it.
+    const h = dt / this.shiftStretch;
+    const target = this.target(j.to);
+    const err = this.input - target;
+    const wIn = (this.input * Math.PI) / 30;
+    let torque = -(SYNC.dragA + SYNC.dragB * this.input);
+    s.brakeOn = false;
+    s.assistOn = false;
+    if (phase === 3) {
+      s.time += h;
+      if (s.method === 'countershaft-brake' && err > SYNC.aim * 0.5) {
+        // Released just before the match so the shaft does not undershoot.
+        torque -= SYNC.brakeTorque;
+        s.brakeOn = true;
+        s.brakeKJ += (SYNC.brakeTorque * wIn * h) / 1000;
+      } else if (s.method === 'engine-speed-up' && err < -SYNC.aim * 0.5) {
+        const assist = limit((this.rpm() - this.input) * SYNC.assistGain, 0, SYNC.assistMax);
+        torque += assist;
+        s.assistOn = assist > 0;
+      }
+    }
+    const dRpm = ((torque / SYNC.inertia) * 30) / Math.PI;
+    this.input = Math.max(0, this.input + dRpm * h);
+    j.csBrakeOn = s.brakeOn;
+  }
+
+  private syncFinished(j: DriveShiftJob): boolean {
+    const s = j.sync;
+    if (!s) return true;
+    const err = Math.abs(this.input - this.target(j.to));
+    if (err <= SYNC.aim && (j.phaseT ?? 0) >= 0.04 * this.shiftStretch) return true;
+    if (s.time < SYNC.timeout) return false;
+    // Timed out. If the teeth would clash, the control unit abandons the planned gear once and
+    // picks the gear whose speed is closest to where the input shaft is now (often the old gear).
+    if (err > SYNC.clash && !j.retargeted) {
+      let best = j.to;
+      let bestErr = err;
+      for (let g = 1; g <= 12; g++) {
+        const n = this.target(g);
+        if (n < 650 || n > 2000) continue;
+        const e = Math.abs(this.input - n);
+        if (e < bestErr) {
+          best = g;
+          bestErr = e;
+        }
+      }
+      if (best !== j.to) {
+        const planned = j.to;
+        j.to = best;
+        j.retargeted = true;
+        const tgt = this.target(best);
+        s.method = this.input > tgt ? (this.csBrakeEnabled ? 'countershaft-brake' : 'drag-only') : 'engine-speed-up';
+        s.startInput = this.input;
+        s.startTarget = tgt;
+        s.time = 0;
+        this.log(`Gear ${planned} could not be matched in ${SYNC.timeout} s; control unit re-selects gear ${best}.`);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Rough remaining time of the speed match at the current rate, for the phase progress bar (sim seconds). */
+  private syncEstimate(j: DriveShiftJob): number {
+    const s = j.sync!;
+    const err = Math.abs(this.input - this.target(j.to));
+    const rate =
+      s.method === 'countershaft-brake'
+        ? ((SYNC.brakeTorque + SYNC.dragA + SYNC.dragB * this.input) / SYNC.inertia) * (30 / Math.PI)
+        : s.method === 'engine-speed-up'
+        ? ((SYNC.assistMax * 0.5) / SYNC.inertia) * (30 / Math.PI)
+        : ((SYNC.dragA + SYNC.dragB * this.input) / SYNC.inertia) * (30 / Math.PI);
+    const remain = Math.min(Math.max(0, err - SYNC.aim) / Math.max(rate, 1), SYNC.timeout - s.time);
+    return (j.phaseT ?? 0) + Math.max(0, remain) * this.shiftStretch;
+  }
+
+  private endSync(j: DriveShiftJob) {
+    const s = j.sync;
+    if (!s) return;
+    const mismatch = this.input - this.target(j.to);
+    s.mismatch = mismatch;
+    s.clashed = Math.abs(mismatch) > SYNC.clash;
+    s.brakeOn = false;
+    s.assistOn = false;
+    j.csBrakeOn = false;
+    this.lastSync = { ...s, from: j.from, to: j.to };
+    const how =
+      s.method === 'countershaft-brake'
+        ? 'countershaft brake'
+        : s.method === 'engine-speed-up'
+        ? 'engine speed-up through the clutch'
+        : 'shaft drag only (countershaft brake off)';
+    if (s.clashed) {
+      this.log(`Dog clutch clash: ${Math.round(Math.abs(mismatch))} rpm mismatch after ${s.time.toFixed(2)} s (${how}); teeth ratchet before engaging.`);
+    } else {
+      this.log(`Speeds matched in ${s.time.toFixed(2)} s via ${how} (${Math.round(Math.abs(s.startInput - s.startTarget))} rpm gap).`);
+    }
+  }
+
   shift(to: number, reason: string): boolean {
     if (this.job || this.gear < 1 || to < 1 || to > 12 || to === this.gear) return false;
     const n = this.target(to);
@@ -343,7 +522,7 @@ export class DriveSim {
       this.log(this.notice);
       return false;
     }
-    this.job = { from: this.gear, to, t: 0, phase: 0, startInput: this.input, reason };
+    this.job = { from: this.gear, to, t: 0, phase: 0, startInput: this.input, reason, phaseT: 0, doneT: [] };
     this.reason = reason;
     this.log(this.gear + ' → ' + to + ' · ' + reason);
     return true;
@@ -543,35 +722,54 @@ export class DriveSim {
     let cap = 1;
     let servo = false;
 
+    let shiftDone = false;
     if (this.job) {
       const j = this.job;
       j.t += dt;
       if (j.to < j.from && this.target(j.to) > 2000) {
         j.to = j.from;
         j.t = 0;
+        j.phase = 0;
+        j.phaseT = 0;
+        j.doneT = [];
+        j.sync = undefined;
         j.reason = 'Downshift cancelled: rising road speed would exceed the target-RPM guard.';
         this.log(j.reason);
       }
-      let start = 0;
-      phase = 0;
-      while (phase < 6 && j.t >= start + DRIVE_PHASES[phase][1] * this.shiftStretch) {
-        start += DRIVE_PHASES[phase][1] * this.shiftStretch;
-        phase++;
+      const stretch = this.shiftStretch;
+      j.phaseT = (j.phaseT ?? 0) + dt;
+      j.doneT = j.doneT ?? [];
+      // Every phase has a fixed length except "Match speeds", which lasts until the input shaft
+      // is within SYNC.aim of the target (or the control unit times out).
+      const fixed = (k: number) => DRIVE_PHASES[k][1] * stretch;
+      while (j.phase < 6) {
+        const k = j.phase;
+        const done = k === 3 ? this.syncFinished(j) : j.phaseT >= fixed(k);
+        if (!done) break;
+        if (k === 3) this.endSync(j);
+        j.doneT.push(j.phaseT);
+        j.phaseT = k === 3 ? 0 : j.phaseT - fixed(k);
+        j.phase = k + 1;
+        if (j.phase === 2) this.startSync(j);
       }
-      j.phase = phase;
-      const phaseDur = DRIVE_PHASES[phase][1] * this.shiftStretch;
-      const rawProgress = limit((j.t - start) / phaseDur, 0, 1);
+      if (j.phase === 6 && j.phaseT >= fixed(6)) shiftDone = true;
+      phase = j.phase;
+      const live = j.sync && phase === 3 ? this.syncEstimate(j) : 0;
+      const phaseDur = phase === 3 ? Math.max(j.phaseT, live) : fixed(phase);
+      const rawProgress = limit(j.phaseT / Math.max(phaseDur, 1e-6), 0, 1);
       j.phaseProgress = rawProgress;
-      j.phaseTime = j.t - start;
+      j.phaseTime = j.phaseT;
       j.phaseDuration = phaseDur;
-      const totalShiftTime = DRIVE_PHASES.reduce((sum, p) => sum + p[1] * this.shiftStretch, 0);
-      j.overallProgress = limit(j.t / totalShiftTime, 0, 1);
+      const doneSum = j.doneT.reduce((a, x) => a + x, 0);
+      let rest = 0;
+      for (let k = phase + 1; k < 7; k++) rest += k === 3 ? fixed(3) : fixed(k);
+      j.overallProgress = limit((doneSum + j.phaseT) / (doneSum + phaseDur + rest), 0, 1);
       u = ease(rawProgress);
       this.gear = phase < 2 ? j.from : phase < 4 ? 0 : j.to;
       scale = phase === 0 ? 1 - u : phase === 6 ? u : 0;
       cap = phase === 0 ? 1 : phase === 1 ? 1 - u : phase === 5 ? u : phase === 6 ? 1 : 0;
       servo = phase >= 3 && phase <= 4;
-      if (phase === 3) this.input += (this.target(j.to) - this.input) * (1 - Math.exp(-dt / 0.09));
+      if (phase === 2 || phase === 3) this.syncStep(j, dt, phase);
       if (phase >= 4) this.input = this.target(j.to);
     }
 
@@ -599,7 +797,9 @@ export class DriveSim {
 
     te += limit((600 - rpm) * 12, 0, 850);
     if (servo && this.job) {
-      te = limit(((Math.max(600, this.target(this.job.to)) * Math.PI) / 30 - this.w) * (J / 0.12), -700, 1100);
+      // On a downshift the engine is held a little above the target so the briefly closed clutch can pull the input shaft up.
+      const lead = this.job.sync?.method === 'engine-speed-up' && this.job.phase === 3 ? SYNC.engineLead : 0;
+      te = limit(((Math.max(600, this.target(this.job.to) + lead) * Math.PI) / 30 - this.w) * (J / 0.12), -700, 1100);
     }
     if (rpm > 2100) te = Math.min(te, -400);
     this.te = te;
@@ -619,6 +819,8 @@ export class DriveSim {
 
     const capacity = 2800 * cap;
     this.clamp = cap * 100;
+    // Downshift speed match: the clutch closes partly for a moment so the engine can lift the input shaft.
+    if (this.job?.sync?.assistOn) this.clamp = 30;
     const resist = this.resistance();
 
     // Voith Secondary Water Retarder braking force (up to 3,500 Nm at driveline)
@@ -672,7 +874,7 @@ export class DriveSim {
     }
 
     if (this.gear !== 0 && !this.ecoRollActive) this.input = this.target(this.gear);
-    else if (phase !== 3) this.input *= Math.exp(-dt / 0.8);
+    else if (phase !== 2 && phase !== 3) this.input *= Math.exp(-dt / 0.8);
 
     const delta = this.rpm() - this.input;
     this.locked = cap > 0 && this.gear !== 0 && !this.ecoRollActive && Math.abs(delta) < 0.1;
@@ -684,8 +886,12 @@ export class DriveSim {
     this.heat = this.gear === 0 || cap === 0 || this.ecoRollActive ? 0 : Math.abs(this.tc * delta) / 9549.296586;
     this.energy += this.heat * dt;
 
-    if (this.job && this.job.t >= DRIVE_PHASES.reduce((a, x) => a + x[1], 0) * this.shiftStretch) {
-      if (this.job.to !== this.job.from) this.counters = countShift(this.counters, this.job.from, this.job.to);
+    if (this.job && shiftDone) {
+      if (this.job.to !== this.job.from)
+        this.counters = countShift(this.counters, this.job.from, this.job.to, {
+          csBrakeUsed: (this.job.sync?.brakeKJ ?? 0) > 0,
+          clashed: !!this.job.sync?.clashed
+        });
       this.gear = this.job.to;
       this.job = null;
       this.lastShift = this.time;

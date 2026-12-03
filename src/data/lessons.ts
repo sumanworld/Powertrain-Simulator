@@ -23,6 +23,8 @@ export interface LessonContext {
   launchesSinceStart: number;
   rangeChangesSinceStart: number;
   csBrakeUsesSinceStart: number;
+  /** An upshift was matched with the countershaft brake switched off. */
+  dragOnlyShiftSinceStart: boolean;
   serviceBrakeUsedSinceStart: boolean;
   auxBrakeUsedSinceStart: boolean;
   /** Start events logged since the chapter began, as "gear@mass@grade". */
@@ -96,6 +98,20 @@ export const LESSONS: Lesson[] = [
     hint: 'Accelerate until the first upshift starts, then press "Next phase" in the gear groups card.',
     check: (c) => c.csBrakeUsesSinceStart >= 1,
     done: 'That was the countershaft brake pulling the input shaft down to the new gear’s speed.'
+  },
+  {
+    id: 'countershaft',
+    title: 'The countershaft and its brake',
+    setup: { view: 'transmission', scenario: 'hill' },
+    steps: [
+      'The input shaft drives the countershaft through the splitter gears. The countershaft carries the gears that mesh with the main-box gears, and a sliding collar picks which one drives the main shaft.',
+      'In neutral the clutch disc, input shaft and countershaft spin free. On an upshift they are too fast for the new gear, so the countershaft brake slows them to output speed × new ratio and lets go just before the collar slides in.',
+      'Watch "Countershaft and speed matching" in the gear groups card: the dot on the gauge must reach the green band before the gear can engage. A 40 t truck on a 5% hill loses speed every moment it has no drive.'
+    ],
+    tryThis: 'Untick "Countershaft brake working", then drive up the hill and compare how long the upshifts take.',
+    hint: 'Untick the box in the gear groups card, press the accelerator and wait for an upshift. Watch the timer next to the gauge.',
+    check: (c) => c.dragOnlyShiftSinceStart,
+    done: 'Without the brake only oil and bearing drag slow the shafts. Matching takes seconds instead of a fraction of one, and on this hill the truck slows faster than the shafts do: the upshift fails, the control unit re-selects a lower gear, and the truck may stop and start again.'
   },
   {
     id: 'axle',

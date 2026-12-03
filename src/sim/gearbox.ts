@@ -104,6 +104,8 @@ export interface ShiftJobView {
   to: number;
   phase: number;
   phaseProgress?: number;
+  /** Drive mode: true only while the countershaft brake is actually applied. Absent (bench) means "during Match speeds". */
+  csBrakeOn?: boolean;
 }
 
 export type SelectorStatus = 'engaged' | 'neutral' | 'synchronising' | 'engaging';
@@ -150,26 +152,27 @@ export function gearboxSnapshot(gear: number, job: ShiftJobView | null): Gearbox
   const from = plan.from;
   const to = plan.to;
   if (!from || !to) return gearboxSnapshot(job.to, null);
-  const status = (moves: boolean): SelectorStatus =>
-    !moves || p < 2 || p >= 5 ? 'engaged' : p === 2 ? 'neutral' : p === 3 ? 'synchronising' : 'engaging';
-  const pos = <T,>(moves: boolean, a: T, b: T): Shown<T> => (!moves ? b : p < 2 ? a : p <= 3 ? 'N' : b);
+  // Model assumption: the main-box collar goes to neutral on every shift, so the countershaft and input
+  // shaft spin free of the wheels and can be braked or sped up. A moving splitter is pulled to neutral,
+  // then pre-selected into its new position while speeds are matched; the main-box dog clutch is the
+  // one that needs matched speeds to slide in. The range group stays out until "Select gear".
+  const mainStatus: SelectorStatus = p < 2 || p >= 5 ? 'engaged' : p === 2 ? 'neutral' : p === 3 ? 'synchronising' : 'engaging';
+  const splitStatus: SelectorStatus = !plan.moves.splitter || p < 2 || p >= 3 ? 'engaged' : 'neutral';
+  const rangeStatus: SelectorStatus =
+    !plan.moves.range || p < 2 || p >= 5 ? 'engaged' : p === 2 ? 'neutral' : p === 3 ? 'synchronising' : 'engaging';
   const shown = {
-    splitter: pos(plan.moves.splitter, from.splitter, to.splitter),
-    main: pos(plan.moves.main, from.main, to.main),
-    range: pos(plan.moves.range, from.range, to.range)
+    splitter: (!plan.moves.splitter ? to.splitter : p < 2 ? from.splitter : p === 2 ? 'N' : to.splitter) as Shown<SplitterPos>,
+    main: (p < 2 ? from.main : p <= 3 ? 'N' : to.main) as Shown<MainPos>,
+    range: (!plan.moves.range ? to.range : p < 2 ? from.range : p <= 3 ? 'N' : to.range) as Shown<RangePos>
   };
   return {
     gear,
     shown,
-    selector: {
-      splitter: status(plan.moves.splitter),
-      main: status(plan.moves.main),
-      range: status(plan.moves.range)
-    },
+    selector: { splitter: splitStatus, main: mainStatus, range: rangeStatus },
     plan,
     phase: p,
     phaseName: DRIVE_PHASES[p]?.[0] ?? '',
-    countershaftBrake: p === 3 && plan.syncMethod === 'countershaft-brake',
+    countershaftBrake: p === 3 && plan.syncMethod === 'countershaft-brake' && (job.csBrakeOn ?? true),
     engineSpeedUp: p === 3 && plan.syncMethod === 'engine-speed-up',
     pathOpen: p >= 2 && p <= 4
   };
@@ -203,6 +206,8 @@ export interface ActuationCounters {
   rangeMoves: number;
   countershaftBrakeApplications: number;
   clutchEngagements: number;
+  /** Engagements where the dog teeth met with too large a speed difference. */
+  dogClashes: number;
 }
 
 export const emptyCounters = (): ActuationCounters => ({
@@ -211,10 +216,16 @@ export const emptyCounters = (): ActuationCounters => ({
   mainMoves: 0,
   rangeMoves: 0,
   countershaftBrakeApplications: 0,
-  clutchEngagements: 0
+  clutchEngagements: 0,
+  dogClashes: 0
 });
 
-export function countShift(c: ActuationCounters, from: number, to: number): ActuationCounters {
+export function countShift(
+  c: ActuationCounters,
+  from: number,
+  to: number,
+  actual?: { csBrakeUsed: boolean; clashed: boolean }
+): ActuationCounters {
   const p = planShift(from, to);
   return {
     ...c,
@@ -223,7 +234,9 @@ export function countShift(c: ActuationCounters, from: number, to: number): Actu
     // Every shift passes the main box through neutral; count a move when its gear changes.
     mainMoves: c.mainMoves + (p.moves.main ? 1 : 0),
     rangeMoves: c.rangeMoves + (p.moves.range ? 1 : 0),
-    countershaftBrakeApplications: c.countershaftBrakeApplications + (p.syncMethod === 'countershaft-brake' ? 1 : 0),
-    clutchEngagements: c.clutchEngagements + 1
+    countershaftBrakeApplications:
+      c.countershaftBrakeApplications + ((actual ? actual.csBrakeUsed : p.syncMethod === 'countershaft-brake') ? 1 : 0),
+    clutchEngagements: c.clutchEngagements + 1,
+    dogClashes: c.dogClashes + (actual?.clashed ? 1 : 0)
   };
 }
