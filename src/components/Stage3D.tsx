@@ -256,7 +256,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
             <b id="dash-accel">{driveAccel.toFixed(2)} m/s²</b>
             <span id="dash-brake">{brakeStatusText}</span>
             <span style={{ color: '#8ee6b7' }}>
-              {calc.fuelL100km} L/100km · {calc.fuelLph} L/h
+              {calc.fuelL100km.toFixed(1)} L/100km · {calc.fuelLph.toFixed(1)} L/h
             </span>
           </div>
         </div>

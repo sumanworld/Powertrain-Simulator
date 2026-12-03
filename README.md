@@ -28,6 +28,10 @@ npm run build
 npm run preview
 ```
 
+## Engine to wheels course
+
+The "Engine to wheels · course" tab is a chaptered walk through the Actros powertrain: 14 lessons in 6 chapters (the power path, the OM 471 engine, the clutch, the G 211-12 gearbox and its countershaft, braking without wear, driveline and axle). Each lesson has four tabs: Overview, Key parts, Steps and Try it. Opening a lesson sets up the simulator and puts the lesson beside the 3D view; picking a key part or a step turns the camera to that part and marks it, and live readouts (engine speed, torque, gear, clutch slip, braking power and so on) update as the truck runs. Progress ("explored") is kept in the browser. Link straight to a lesson with `?course=<lesson-id>`, for example `?course=countershaft`. Lesson content lives in `src/data/course.ts`.
+
 ## Learn mode and shareable experiments
 
 The panel at the top of the page has 8 guided chapters: engine torque, the clutch, splitter × main box × range, a gear change in slow motion, the countershaft and its brake, final drive and differential, braking with the engine brake and retarder, and what wears the clutch. Each chapter sets up the view and scenario, explains what to watch in a few steps, and gives one hands-on experiment that is checked automatically.
