@@ -74,6 +74,8 @@ export class SceneEngine {
 
   camera = { yaw: -0.57, pitch: 0.49, zoom: 1 };
   focus: [number, number, number] = [0.4, 0, 0];
+  /** Course mode: label text of the part being pointed at; others are dimmed. */
+  spot: string | null = null;
   W = 800;
   H = 460;
 
@@ -1066,11 +1068,69 @@ export class SceneEngine {
     return [(this.W * (v.x + 1)) / 2, (this.H * (1 - v.y)) / 2, v.z];
   }
 
+  /** Point the camera at a labelled part and highlight it (null clears). Returns false if no such label. */
+  spotlight(label: string | null): boolean {
+    this.spot = label;
+    if (!label) return true;
+    const tag = this.labels3.find((t) => t.text === label);
+    const g = tag && this.assembly[tag.group];
+    if (!tag || !g) return false;
+    g.updateMatrixWorld(true);
+    const w = g.localToWorld(tag.p.clone());
+    this.focus = [w.x, w.y, w.z];
+    this.camera.zoom = 1.45;
+    return true;
+  }
+
+  drawSpot(state: SimState) {
+    const tag = this.labels3.find((t) => t.text === this.spot);
+    const g = tag && this.assembly[tag.group];
+    if (!tag || !g || !g.visible) return;
+    const q = this.projectPoint(g.localToWorld(tag.p.clone()));
+    if (q[2] < -1 || q[2] > 1) return;
+    const t = (typeof performance !== 'undefined' ? performance.now() : 0) / 1000;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 4);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.5 + 0.5 * pulse;
+    ctx.beginPath();
+    ctx.arc(q[0], q[1], 10 + 8 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffd27a';
+    ctx.beginPath();
+    ctx.arc(q[0], q[1], 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '600 14px system-ui';
+    const w = ctx.measureText(tag.text).width + 22;
+    const x = Math.max(w / 2 + 8, Math.min(this.W - w / 2 - 8, q[0]));
+    const y = Math.max(22, q[1] - 46);
+    ctx.beginPath();
+    ctx.moveTo(q[0], q[1]);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.fillStyle = '#1d1608f0';
+    ctx.fillRect(x - w / 2, y - 15, w, 30);
+    ctx.strokeRect(x - w / 2, y - 15, w, 30);
+    ctx.fillStyle = '#ffe3a8';
+    ctx.textAlign = 'center';
+    ctx.fillText(tag.text, x, y + 5);
+    ctx.restore();
+    void state;
+  }
+
   drawLabels(state: SimState) {
     this.ctx.clearRect(0, 0, this.W, this.H);
-    if (!state.labels) return;
+    if (!state.labels) {
+      if (this.spot) this.drawSpot(state);
+      return;
+    }
     const used: { x: number; y: number; w: number }[] = [];
+    this.ctx.globalAlpha = this.spot ? 0.35 : 1;
     for (const tag of this.labels3) {
+      if (tag.text === this.spot) continue;
       const g = this.assembly[tag.group];
       if (!g || !g.visible || (tag.detail && state.view === 'overview') || (!tag.detail && state.view !== 'overview' && tag.group === 'exhaust')) {
         continue;
@@ -1099,6 +1159,8 @@ export class SceneEngine {
       this.ctx.textAlign = 'center';
       this.ctx.fillText(tag.text, x, y + 4);
     }
+    this.ctx.globalAlpha = 1;
+    if (this.spot) this.drawSpot(state);
   }
 
   animateAssembly(

@@ -14,6 +14,8 @@ import { MechanismCard } from './components/MechanismCard';
 import { GearboxSchematic } from './components/GearboxSchematic';
 import { ClutchWearCard } from './components/ClutchWearCard';
 import { LessonPanel } from './components/LessonPanel';
+import { CoursePanel, CourseTelemetry } from './components/CoursePanel';
+import { CourseAction, CourseLesson, findCourseLesson } from './data/course';
 import { BrakingEnergyCard } from './components/BrakingEnergyCard';
 import { GlossaryCard } from './components/GlossaryCard';
 import { LESSONS, LessonContext } from './data/lessons';
@@ -340,6 +342,9 @@ export const App: React.FC = () => {
 
   // Guided lessons
   const [lessonIdx, setLessonIdx] = useState<number | null>(null);
+  const [learnTab, setLearnTab] = useState<'course' | 'experiments'>('course');
+  const [courseId, setCourseId] = useState<string | null>(null);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
   const lessonBaseRef = useRef({ launches: 0, rangeChanges: 0, lastEventId: 0 });
   const lessonFlagsRef = useRef({ serviceBrake: false, auxBrake: false, csBrake: false, dragSync: false });
   const [stepThrough, setStepThrough] = useState(false);
@@ -379,6 +384,9 @@ export const App: React.FC = () => {
       lessonBaseRef.current = { launches: m.launches, rangeChanges: m.rangeChanges, lastEventId: m.events[0]?.id ?? 0 };
       lessonFlagsRef.current = { serviceBrake: false, auxBrake: false, csBrake: false, dragSync: false };
       setLessonIdx(idx);
+      setLearnTab('experiments');
+      setCourseId(null);
+      sceneEngineRef.current?.spotlight(null);
     },
     [applySetup]
   );
@@ -388,10 +396,71 @@ export const App: React.FC = () => {
     setStepThroughMode(false);
   }, [setStepThroughMode]);
 
+  // Course mode: lessons drive the simulator and point the 3D camera at parts.
+  const runCourseAction = useCallback(
+    (a: CourseAction, full = false) => {
+      const d = driveRef.current;
+      if (full || a.scenario) {
+        applySetup({ view: a.view, scenario: a.scenario, stepThrough: a.stepThrough, turn: a.turn });
+      } else {
+        if (a.view) handleSelectView(a.view);
+        if (a.stepThrough !== undefined) setStepThroughMode(a.stepThrough);
+        if (a.turn !== undefined) setSimState((prev) => ({ ...prev, turn: a.turn! }));
+      }
+      if (a.throttle !== undefined) {
+        d.throttle = a.throttle;
+        setThrottle(a.throttle);
+        if (a.throttle > 0) {
+          d.brake = 0;
+          setBrake(0);
+        }
+      }
+      if (a.brake !== undefined) {
+        d.brake = a.brake;
+        setBrake(a.brake);
+      }
+      if (a.engineBrake !== undefined) {
+        d.engineBrakeStage = a.engineBrake;
+        setEngineBrakeStage(a.engineBrake);
+      }
+      if (a.retarder !== undefined) {
+        d.retarderStage = a.retarder;
+        setRetarderStage(a.retarder);
+      }
+      if (a.explode !== undefined) setSimState((prev) => ({ ...prev, explode: a.explode! }));
+      const spot = a.spot !== undefined ? a.spot : full ? null : undefined;
+      if (spot !== undefined) {
+        // After the view switch has re-homed the camera.
+        requestAnimationFrame(() => sceneEngineRef.current?.spotlight(spot));
+      }
+    },
+    [applySetup, handleSelectView, setStepThroughMode]
+  );
+
+  const openCourseLesson = useCallback(
+    (l: CourseLesson) => {
+      setLessonIdx(null);
+      setLearnTab('course');
+      setCourseId(l.id);
+      runCourseAction({ explode: 0, ...l.setup }, true);
+      // Bring the 3D view and the lesson (now side by side) into view.
+      requestAnimationFrame(() => workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    },
+    [runCourseAction]
+  );
+
+  const exitCourse = useCallback(() => {
+    setCourseId(null);
+    setStepThroughMode(false);
+    sceneEngineRef.current?.spotlight(null);
+    if (sceneEngineRef.current) sceneEngineRef.current.home(view);
+  }, [setStepThroughMode, view]);
+
   const buildShareUrl = useCallback(() => {
     const d = driveRef.current;
     const q = new URLSearchParams();
-    if (lessonIdx !== null) q.set('lesson', LESSONS[lessonIdx].id);
+    if (courseId && learnTab === 'course') q.set('course', courseId);
+    else if (lessonIdx !== null) q.set('lesson', LESSONS[lessonIdx].id);
     else {
       q.set('view', view);
       q.set('scenario', driveScenario);
@@ -402,7 +471,7 @@ export const App: React.FC = () => {
       if (d.stepThrough) q.set('step', '1');
     }
     return `${window.location.origin}${window.location.pathname}?${q.toString()}`;
-  }, [lessonIdx, view, driveScenario]);
+  }, [lessonIdx, view, driveScenario, courseId, learnTab]);
 
   const copyShareUrl = useCallback(async () => {
     const url = buildShareUrl();
@@ -421,6 +490,12 @@ export const App: React.FC = () => {
     if (sharedAppliedRef.current) return;
     sharedAppliedRef.current = true;
     const q = new URLSearchParams(window.location.search);
+    const course = q.get('course');
+    const found = course ? findCourseLesson(course) : null;
+    if (found) {
+      openCourseLesson(found.lesson);
+      return;
+    }
     const lesson = q.get('lesson');
     const li = lesson ? LESSONS.findIndex((l) => l.id === lesson) : -1;
     if (li >= 0) {
@@ -440,7 +515,7 @@ export const App: React.FC = () => {
       launchGear: start === 1 || start === 2 ? start : 0,
       stepThrough: q.get('step') === '1'
     });
-  }, [applySetup, startLesson]);
+  }, [applySetup, startLesson, openCourseLesson]);
 
   // Bench actions
   const handleEngageClutch = useCallback(() => {
@@ -995,6 +1070,24 @@ export const App: React.FC = () => {
             .map((e) => Number(e.label.slice(-1)))
         };
 
+  const courseOpen = learnTab === 'course' && !!courseId;
+  const courseTelemetry: CourseTelemetry = {
+    rpm: simState.rpm,
+    torque: currentCalc.torque,
+    power: currentCalc.power,
+    gear: mode === 'drive' ? driveSim.gear : simState.gear,
+    ratio: currentCalc.ratio,
+    speed: currentCalc.speed,
+    slip: currentCalc.delta,
+    clamp: currentCalc.clamp,
+    wheelTorque: currentCalc.wheelTorque,
+    input: currentCalc.input,
+    output: currentCalc.output,
+    engineBrake: driveSim.engineBrakeStage,
+    retarder: driveSim.retarderStage,
+    auxBrakeKw: driveSim.sinkPower.engineBrake + driveSim.sinkPower.retarder
+  };
+
   // Text status strings
   const flowStatus =
     shiftJobRef.current
@@ -1057,13 +1150,33 @@ export const App: React.FC = () => {
           onOpenResearch={() => researchRef.current?.open()}
         />
 
-        <LessonPanel
-          activeIdx={lessonIdx}
-          ctx={lessonCtx}
-          onStart={startLesson}
-          onExit={exitLesson}
-          onCopyLink={copyShareUrl}
-        />
+        <div className="learn-switch" role="tablist" aria-label="Learning mode">
+          <button role="tab" aria-selected={learnTab === 'course'} onClick={() => setLearnTab('course')}>
+            Engine to wheels · course
+          </button>
+          <button role="tab" aria-selected={learnTab === 'experiments'} onClick={() => setLearnTab('experiments')}>
+            Guided experiments
+          </button>
+        </div>
+
+        {learnTab === 'course' ? (
+          !courseId && <CoursePanel
+            activeId={courseId}
+            telemetry={courseTelemetry}
+            onOpen={openCourseLesson}
+            onAction={(a) => runCourseAction(a)}
+            onExit={exitCourse}
+            onCopyLink={copyShareUrl}
+          />
+        ) : (
+          <LessonPanel
+            activeIdx={lessonIdx}
+            ctx={lessonCtx}
+            onStart={startLesson}
+            onExit={exitLesson}
+            onCopyLink={copyShareUrl}
+          />
+        )}
 
         <SoundBar
           audioEnabled={audioEnabled}
@@ -1073,7 +1186,7 @@ export const App: React.FC = () => {
           onChangeVolume={handleChangeVolume}
         />
 
-        <div className="workspace">
+        <div className={`workspace${courseOpen ? ' course-mode' : ''}`} ref={workspaceRef}>
           <DriverControls
             mode={mode}
             view={view}
@@ -1281,7 +1394,19 @@ export const App: React.FC = () => {
             onMountCanvases={handleMountCanvases}
           />
 
-          <DetailPanel view={view} selectedStage={selectedStage} />
+          {courseOpen ? (
+            <CoursePanel
+              compact
+              activeId={courseId}
+              telemetry={courseTelemetry}
+              onOpen={openCourseLesson}
+              onAction={(a) => runCourseAction(a)}
+              onExit={exitCourse}
+              onCopyLink={copyShareUrl}
+            />
+          ) : (
+            <DetailPanel view={view} selectedStage={selectedStage} />
+          )}
         </div>
 
         {/* Gear groups and power flow through the PowerShift 3 box */}
