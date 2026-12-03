@@ -725,6 +725,7 @@ export const App: React.FC = () => {
       const d = driveRef.current;
       d.reset();
       d.resetEnergy();
+      d.csBrakeEnabled = true;
       setThrottle(0);
       setBrake(0);
       setMass(18000);
