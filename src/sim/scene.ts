@@ -59,6 +59,8 @@ export class SceneEngine {
 
   gearsets: { upper: THREE.Group; lower: THREE.Group; ratio: number }[] = [];
   selectors: THREE.Mesh[] = [];
+  /** Countershaft brake caliper; lights up while the brake is applied on an upshift. */
+  csBrake: THREE.Mesh | null = null;
   /** Set by the app each frame so the selector collars follow the splitter / main / range state. */
   gearbox: GearboxSnapshot | null = null;
   inputShaft?: THREE.Group;
@@ -117,6 +119,7 @@ export class SceneEngine {
       blue: mat('#489db7', 0.5, 0.3),
       amber: mat('#d9953f', 0.45, 0.35, { emissive: '#6b3a08', emissiveIntensity: 0.6 }),
       violet: mat('#8f7ad8', 0.45, 0.35, { emissive: '#2e2266', emissiveIntensity: 0.6 }),
+      brakeOn: mat('#62d8ee', 0.4, 0.3, { emissive: '#1a8fa8', emissiveIntensity: 1.2 }),
       copper: mat('#99705b', 0.78, 0.36),
       gold: mat('#cbae71', 0.82, 0.28),
       pipe: mat('#aab4b8', 0.9, 0.24),
@@ -665,6 +668,10 @@ export class SceneEngine {
       this.cyl(this.inputShaft, [0, 0, 0], [1.75, 0, 0], 0.065, M.steel);
       this.spinners.push({ o: this.inputShaft, kind: 'input', axis: 'x' });
       this.cyl(g, [-0.12, -0.19, 0.24], [1.47, -0.19, 0.24], 0.065, M.steel);
+      // Countershaft brake on the rear end of the countershaft: friction disc plus an air-applied caliper.
+      // (Placed at the rear so it stays visible; the position is explanatory.)
+      this.cyl(g, [1.47, -0.19, 0.24], [1.53, -0.19, 0.24], 0.16, M.steel, 28);
+      this.csBrake = this.roundBox(g, [1.5, -0.03, 0.24], [0.12, 0.12, 0.18], M.dark, 0.02);
 
       for (let i = 0; i < 3; i++) {
         const x = 0.03 + i * 0.51;
@@ -690,6 +697,8 @@ export class SceneEngine {
       this.tag('transmission', [0.05, -0.12, 0.45], 'Splitter', '#ffd2a1', 55, true);
       this.tag('transmission', [0.56, -0.12, 0.45], 'Main section', '#ffd2a1', 55, true);
       this.tag('transmission', [1.1, -0.12, 0.45], 'Range section', '#ffd2a1', 55, true);
+      this.tag('transmission', [0.3, -0.3, 0.4], 'Countershaft', '#e2c27a', 70, true);
+      this.tag('transmission', [1.5, -0.03, 0.34], 'Countershaft brake', '#9fe6f5', 60, true);
     }
 
     // --- DRIVETRAIN ---
@@ -1167,10 +1176,15 @@ export class SceneEngine {
     const snap = this.gearbox ?? gearboxSnapshot(state.gear, null);
     const keys = ['splitter', 'main', 'range'] as const;
     const lanes: Record<(typeof keys)[number], (string | number)[]> = { splitter: ['L', 'H'], main: [1, 2, 3, 'R'], range: ['L', 'H'] };
+    // All lower gears sit on the countershaft, which the input drives through the engaged splitter pair.
+    const splitShown = snap.shown?.splitter;
+    const splitRatio = splitShown === 'H' ? 1.0 : splitShown === 'L' ? 1.279 : snap.plan?.to?.splitter === 'H' ? 1.0 : 1.279;
+    const csAngle = -inputAngle / splitRatio;
+    if (this.csBrake) this.csBrake.material = snap.countershaftBrake ? this.materials.brakeOn : this.materials.dark;
     this.gearsets.forEach((s, i) => {
       const a = inputAngle / (1 + i);
-      s.upper.rotation.z = a;
-      s.lower.rotation.z = -a * s.ratio;
+      s.upper.rotation.z = i === 0 ? inputAngle : a;
+      s.lower.rotation.z = csAngle;
       const key = keys[i];
       const pos = snap.shown ? snap.shown[key] : 'N';
       const idx = lanes[key].indexOf(pos as string | number);

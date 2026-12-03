@@ -566,3 +566,13 @@
 .gl-limits{padding-left:0;list-style:none}.gl-limits li{font-size:14px;color:#b7c8d5;padding:4px 0}
 .gl-limits b{display:inline-block;min-width:110px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#98e4c3}
 .gl-limits li[data-status=illustrative] b{color:#ffd3a0}.gl-limits li[data-status="not modelled"] b{color:#ff8a6a}
+
+/* Countershaft and speed matching */
+.gbx-sync{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#0d1822}
+.gbx-sync-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.gbx-sync-head strong{font-weight:600;color:#e3edf4}
+.gbx-sync-svg{width:100%;max-width:520px;display:block}
+.gbx-gap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gbx-gap .gbx-sync-svg{flex:1 1 320px;max-width:520px}
+.gbx-gap-read{font-variant-numeric:tabular-nums;font-size:14px;color:#a7bdca;min-width:140px}
+.gbx-sync-note{margin:6px 0 0;color:#a7bdca}

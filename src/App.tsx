@@ -341,7 +341,7 @@ export const App: React.FC = () => {
   // Guided lessons
   const [lessonIdx, setLessonIdx] = useState<number | null>(null);
   const lessonBaseRef = useRef({ launches: 0, rangeChanges: 0, lastEventId: 0 });
-  const lessonFlagsRef = useRef({ serviceBrake: false, auxBrake: false, csBrake: false });
+  const lessonFlagsRef = useRef({ serviceBrake: false, auxBrake: false, csBrake: false, dragSync: false });
   const [stepThrough, setStepThrough] = useState(false);
 
   const setStepThroughMode = useCallback((on: boolean) => {
@@ -356,6 +356,7 @@ export const App: React.FC = () => {
       const d = driveRef.current;
       if (mode !== 'drive') handleSetMode('drive');
       d.launchGearOverride = o.launchGear ?? 0;
+      d.csBrakeEnabled = true;
       setStepThroughMode(!!o.stepThrough);
       const stretch = o.shiftStretch ?? 2;
       d.shiftStretch = stretch;
@@ -376,7 +377,7 @@ export const App: React.FC = () => {
       applySetup(LESSONS[idx].setup);
       const m = driveRef.current.monitor;
       lessonBaseRef.current = { launches: m.launches, rangeChanges: m.rangeChanges, lastEventId: m.events[0]?.id ?? 0 };
-      lessonFlagsRef.current = { serviceBrake: false, auxBrake: false, csBrake: false };
+      lessonFlagsRef.current = { serviceBrake: false, auxBrake: false, csBrake: false, dragSync: false };
       setLessonIdx(idx);
     },
     [applySetup]
@@ -650,6 +651,7 @@ export const App: React.FC = () => {
       const d = driveRef.current;
       d.reset();
       d.resetEnergy();
+      d.csBrakeEnabled = true;
       setThrottle(0);
       setBrake(0);
       setMass(18000);
@@ -798,7 +800,8 @@ export const App: React.FC = () => {
             // Lesson bookkeeping: remember which brakes were used since the chapter began.
             if (d.brake > 0.02) lessonFlagsRef.current.serviceBrake = true;
             if (d.engineBrakeStage > 0 || d.retarderStage > 0) lessonFlagsRef.current.auxBrake = true;
-            if (d.job && d.job.phase === 3 && d.job.to > d.job.from) lessonFlagsRef.current.csBrake = true;
+            if (d.job && d.job.phase === 3 && d.job.csBrakeOn) lessonFlagsRef.current.csBrake = true;
+            if (d.job && d.job.phase === 3 && d.job.sync?.method === 'drag-only') lessonFlagsRef.current.dragSync = true;
             applyDriveState();
             if (pauseAtPhase) setSimState((prev) => ({ ...prev, running: false }));
           } else {
@@ -984,6 +987,7 @@ export const App: React.FC = () => {
           launchesSinceStart: driveSim.monitor.launches - lessonBaseRef.current.launches,
           rangeChangesSinceStart: driveSim.monitor.rangeChanges - lessonBaseRef.current.rangeChanges,
           csBrakeUsesSinceStart: lessonFlagsRef.current.csBrake ? 1 : 0,
+          dragOnlyShiftSinceStart: lessonFlagsRef.current.dragSync,
           serviceBrakeUsedSinceStart: lessonFlagsRef.current.serviceBrake,
           auxBrakeUsedSinceStart: lessonFlagsRef.current.auxBrake,
           hillStartGears: driveSim.monitor.events
@@ -1299,6 +1303,18 @@ export const App: React.FC = () => {
             onSetStepThrough={setStepThroughMode}
             pausedAtPhase={mode === 'drive' && stepThrough && !simState.running && !!driveSim.job}
             onNextPhase={() => setSimState((prev) => ({ ...prev, running: true }))}
+            sync={mode === 'drive' ? driveSim.job?.sync ?? null : null}
+            syncTarget={mode === 'drive' && driveSim.job ? driveSim.target(driveSim.job.to) : undefined}
+            lastSync={mode === 'drive' ? driveSim.lastSync : null}
+            csBrakeEnabled={mode === 'drive' ? driveSim.csBrakeEnabled : undefined}
+            onToggleCsBrake={
+              mode === 'drive'
+                ? (on: boolean) => {
+                    driveSim.csBrakeEnabled = on;
+                    setSimState((prev) => ({ ...prev }));
+                  }
+                : undefined
+            }
           />
         )}
 
