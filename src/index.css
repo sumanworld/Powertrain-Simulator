@@ -640,3 +640,44 @@
 .course-jump select{flex:1;min-height:36px;padding:6px}
 .course-jump .course-progress{margin:0;white-space:nowrap}
 @media(max-width:1180px){.workspace.course-mode{grid-template-columns:214px minmax(280px,1fr)}.course-panel.is-compact{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);contain:none}}
+
+/* Page switch in the header */
+.page-switch{display:flex;gap:4px;padding:3px;border:1px solid #344553;border-radius:9px;background:#0e1721}.page-switch a{padding:7px 12px;border-radius:6px;color:#c6d3dc;text-decoration:none;font-size:14px}.page-switch a:hover{background:#1b2937}.page-switch a[aria-current=page]{background:#163b49;color:#98eeff;box-shadow:inset 0 0 0 1px #3f8ea3}
+@media(max-width:720px){header{flex-wrap:wrap}.page-switch{order:3;width:100%}.page-switch a{flex:1;text-align:center;padding:6px 8px;font-size:13px}}
+
+/* Anatomy explorer */
+.anat-loading{padding:40px;color:var(--muted)}
+.anatomy{padding-top:6px}.anat-intro p{margin:8px 4px 14px;color:#b2c4d1;font-size:14px;max-width:1100px}
+.chip{display:inline-block;font-size:11px;line-height:1.4;padding:1px 7px;border-radius:999px;vertical-align:1px;white-space:nowrap;text-decoration:none}.chip.src{background:#12303b;color:#8fe3f5;border:1px solid #2d6676}.chip.src:hover{background:#18414f}.chip.model{background:#2b2633;color:#cdb9f0;border:1px solid #574a6d}
+.anat-grid{display:grid;grid-template-columns:250px minmax(0,1fr) 340px;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:760px;background:var(--panel)}
+.anat-tree{padding:16px 12px;border-right:1px solid var(--line);overflow:auto;max-height:900px}.anat-tree .eyebrow{margin-left:6px}
+.anat-sys{margin-bottom:4px}.anat-sys-row{display:flex;align-items:center;gap:2px}.anat-sys-row button{background:transparent;border-color:transparent}
+.anat-caret{width:26px;padding:6px 0;color:#8ea4b5}.anat-sys-name{flex:1;text-align:left;font-weight:600;font-size:14px;padding:7px 6px;display:flex;align-items:center;gap:8px}.anat-sys-name i{width:9px;height:9px;border-radius:2px;background:var(--c);flex:none}
+.anat-eye{width:28px;padding:4px 0;color:var(--c,#8fe3f5);font-size:11px}.anat-eye[aria-pressed=false]{color:#5d6f7d}.anat-eye.small{color:#7f95a6;background:transparent;border-color:transparent}
+.anat-sys ul{list-style:none;margin:0 0 6px;padding:0 0 0 28px;border-left:2px solid color-mix(in srgb,var(--c) 40%,transparent);margin-left:12px}.anat-sys li{display:flex;align-items:center}
+.anat-part{flex:1;text-align:left;font-size:13px;padding:5px 8px;background:transparent;border-color:transparent;color:#bfd0dc;line-height:1.35}.anat-part[data-hover=true]{background:#1a2b38}.anat-part[aria-current=true]{background:#163b49;color:#fff;border-color:#2f6f84}
+.anat-showall{margin:10px 6px;font-size:13px}
+.anat-stage{display:flex;flex-direction:column;min-width:0;background:radial-gradient(ellipse at 50% 40%,#2a3a49 0%,#1a232d 70%)}
+.anat-toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:#101b26}.anat-toolbar button{font-size:13px;padding:6px 10px}
+.anat-slider{display:flex;align-items:center;gap:8px;font-size:13px;color:#c6d3dc;margin:0}.anat-slider input{width:130px;margin:0}.anat-slider.narrow input{width:100px}
+.anat-canvas-wrap{position:relative;flex:1;min-height:520px}.anat-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}.anat-canvas:active{cursor:grabbing}
+.anat-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.anat-label{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;font-size:12px;white-space:nowrap;padding:3px 8px;border-radius:6px;background:#0c1620d9;border:1px solid color-mix(in srgb,var(--c) 55%,#000);color:#e6f1f8;box-shadow:0 2px 8px #0008}.anat-label:after{content:"";position:absolute;left:50%;top:100%;width:1px;height:12px;background:color-mix(in srgb,var(--c) 70%,#000)}
+.anat-label.is-hover{border-color:var(--c)}.anat-label.is-selected{background:#0f3646;border-color:#5fd0ff;color:#fff;font-weight:600;z-index:2}
+.anat-hovertip{position:absolute;left:12px;bottom:12px;font-size:13px;padding:5px 10px;border-radius:6px;background:#0c1620e0;border:1px solid #34505f;color:#cfe8f5;pointer-events:none}
+.anat-tour{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(560px,92%);background:#0d1b26f2;border:1px solid #3c6f82;border-radius:10px;padding:12px 14px;box-shadow:0 8px 26px #0009}.anat-tour p{margin:4px 0 10px;font-size:15px;color:#e6f4fb}.anat-tour-n{font:12px ui-monospace,monospace;color:var(--orange)}.anat-tour-nav{display:flex;gap:6px;justify-content:flex-end}.anat-tour-nav button{font-size:13px;padding:6px 10px}
+.anat-drive{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);background:#101b26}.anat-drive>button{font-size:13px;padding:7px 11px}.anat-drive .check{margin:0!important;font-size:13px}
+.anat-gears{display:flex;gap:2px;flex-wrap:wrap}.anat-gears button{min-width:30px;padding:5px 6px;font:13px ui-monospace,monospace;background:#152331}.anat-gears button[aria-checked=true]{background:#4b3416;border-color:var(--orange);color:#ffd8a6}
+.anat-readouts{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:10px;padding:10px 14px 12px;background:#0d1620;border-top:1px solid var(--line);font-size:12px;color:#a9bccb}.anat-readouts label{font-size:11px;color:#8ea4b5;letter-spacing:.5px;text-transform:uppercase}.anat-readouts strong{display:block;font-size:17px;font-weight:500;color:#eef6fb;font-variant-numeric:tabular-nums}.anat-readouts div:not(:first-child) strong{display:inline;margin-right:3px}
+.anat-card{padding:18px 18px 22px;border-left:1px solid var(--line);overflow:auto;max-height:900px}.anat-card h2{font-size:22px;letter-spacing:-.4px;font-weight:550;margin:6px 0 6px;line-height:1.2}.anat-card h3{font-size:14px;margin:18px 0 6px;color:#dce9f2}.anat-card h3 small{font-weight:400;color:#8ea4b5;margin-left:6px;font-size:12px}.anat-card p{font-size:14px;color:#bdcbd7;line-height:1.65;margin:0 0 8px}
+.anat-card-head{display:flex;justify-content:space-between;align-items:center}.anat-sys-chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--c);color:var(--c)}.anat-close{padding:3px 9px;font-size:13px;background:transparent}
+.anat-role{font-size:15px!important;color:#e3eef5!important}
+.anat-actions{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 4px}.anat-actions button{font-size:12px;padding:5px 9px}
+.anat-facts{margin:0;display:grid;gap:0}.anat-facts>div{padding:8px 0;border-top:1px solid #2a3c4a}.anat-facts dt{font-size:12px;color:#8ea4b5}.anat-facts dd{margin:2px 0 0;font-size:14px;color:#eef6fb}
+.anat-note{margin-top:14px!important;padding:10px 12px;border-left:2px solid #8f7ab8;background:#1d1a27;font-size:13px!important}
+.anat-prevnext{display:flex;justify-content:space-between;gap:8px;margin-top:16px}.anat-prevnext button{font-size:12px;padding:6px 9px;max-width:48%;text-align:left}.anat-prevnext button:last-child{text-align:right}
+.anat-howto{padding-left:18px;margin:8px 0 14px}.anat-howto li{font-size:14px;color:#bdcbd7;margin-bottom:6px}
+.anat-systems{display:grid;gap:6px}.anat-systems button{display:flex;gap:10px;align-items:flex-start;text-align:left;background:#14212d;padding:9px 10px}.anat-systems i{width:9px;height:9px;border-radius:2px;background:var(--c);margin-top:6px;flex:none}.anat-systems b{display:block;font-size:14px}.anat-systems small{color:#9fb3c2;font-size:12px}
+.anat-sources{padding-left:18px;margin:4px 0 10px}.anat-sources li{font-size:13px;margin-bottom:6px}
+@media(max-width:1280px){.anat-grid{grid-template-columns:220px minmax(0,1fr)}.anat-card{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);max-height:none}.anat-readouts{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.anat-grid{display:flex;flex-direction:column}.anat-tree{order:2;border-right:0;border-top:1px solid var(--line);max-height:340px}.anat-stage{order:1}.anat-card{order:3}.anat-canvas-wrap{min-height:400px}.anat-readouts{grid-template-columns:1fr 1fr}.anat-slider input{width:90px}}
