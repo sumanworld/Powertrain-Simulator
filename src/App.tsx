@@ -13,12 +13,8 @@ import { ExhaustCard } from './components/ExhaustCard';
 import { MechanismCard } from './components/MechanismCard';
 import { GearboxSchematic } from './components/GearboxSchematic';
 import { ClutchWearCard } from './components/ClutchWearCard';
-import { LessonPanel } from './components/LessonPanel';
-import { CoursePanel, CourseTelemetry } from './components/CoursePanel';
-import { CourseAction, CourseLesson, findCourseLesson } from './data/course';
 import { BrakingEnergyCard } from './components/BrakingEnergyCard';
 import { GlossaryCard } from './components/GlossaryCard';
-import { LESSONS, LessonContext } from './data/lessons';
 import { BsfcMap } from './components/BsfcMap';
 import { ResearchSection, ResearchSectionHandle } from './components/ResearchSection';
 import { Footer } from './components/Footer';
@@ -340,13 +336,6 @@ export const App: React.FC = () => {
     [handleSelectView]
   );
 
-  // Guided lessons
-  const [lessonIdx, setLessonIdx] = useState<number | null>(null);
-  const [learnTab, setLearnTab] = useState<'course' | 'experiments'>('course');
-  const [courseId, setCourseId] = useState<string | null>(null);
-  const workspaceRef = useRef<HTMLDivElement | null>(null);
-  const lessonBaseRef = useRef({ launches: 0, rangeChanges: 0, lastEventId: 0 });
-  const lessonFlagsRef = useRef({ serviceBrake: false, auxBrake: false, csBrake: false, dragSync: false });
   const [stepThrough, setStepThrough] = useState(false);
 
   const setStepThroughMode = useCallback((on: boolean) => {
@@ -355,7 +344,7 @@ export const App: React.FC = () => {
     if (!on) setSimState((prev) => ({ ...prev, running: true }));
   }, []);
 
-  /** Apply a shareable or lesson setup. Order matters: the scenario preset resets the truck. */
+  /** Apply a shared-link setup. Order matters: the scenario preset resets the truck. */
   const applySetup = useCallback(
     (o: { view?: string; scenario?: string; mass?: number; grade?: number; program?: 'standard' | 'eco' | 'power'; launchGear?: 0 | 1 | 2; stepThrough?: boolean; shiftStretch?: number; turn?: number }) => {
       const d = driveRef.current;
@@ -377,131 +366,12 @@ export const App: React.FC = () => {
     [mode, handleSetMode, handleSelectDriveScenario, handleSelectView, setStepThroughMode]
   );
 
-  const startLesson = useCallback(
-    (idx: number) => {
-      applySetup(LESSONS[idx].setup);
-      const m = driveRef.current.monitor;
-      lessonBaseRef.current = { launches: m.launches, rangeChanges: m.rangeChanges, lastEventId: m.events[0]?.id ?? 0 };
-      lessonFlagsRef.current = { serviceBrake: false, auxBrake: false, csBrake: false, dragSync: false };
-      setLessonIdx(idx);
-      setLearnTab('experiments');
-      setCourseId(null);
-      sceneEngineRef.current?.spotlight(null);
-    },
-    [applySetup]
-  );
-
-  const exitLesson = useCallback(() => {
-    setLessonIdx(null);
-    setStepThroughMode(false);
-  }, [setStepThroughMode]);
-
-  // Course mode: lessons drive the simulator and point the 3D camera at parts.
-  const runCourseAction = useCallback(
-    (a: CourseAction, full = false) => {
-      const d = driveRef.current;
-      if (full || a.scenario) {
-        applySetup({ view: a.view, scenario: a.scenario, stepThrough: a.stepThrough, turn: a.turn });
-      } else {
-        if (a.view) handleSelectView(a.view);
-        if (a.stepThrough !== undefined) setStepThroughMode(a.stepThrough);
-        if (a.turn !== undefined) setSimState((prev) => ({ ...prev, turn: a.turn! }));
-      }
-      if (a.throttle !== undefined) {
-        d.throttle = a.throttle;
-        setThrottle(a.throttle);
-        if (a.throttle > 0) {
-          d.brake = 0;
-          setBrake(0);
-        }
-      }
-      if (a.brake !== undefined) {
-        d.brake = a.brake;
-        setBrake(a.brake);
-      }
-      if (a.engineBrake !== undefined) {
-        d.engineBrakeStage = a.engineBrake;
-        setEngineBrakeStage(a.engineBrake);
-      }
-      if (a.retarder !== undefined) {
-        d.retarderStage = a.retarder;
-        setRetarderStage(a.retarder);
-      }
-      if (a.explode !== undefined) setSimState((prev) => ({ ...prev, explode: a.explode! }));
-      const spot = a.spot !== undefined ? a.spot : full ? null : undefined;
-      if (spot !== undefined) {
-        // After the view switch has re-homed the camera.
-        requestAnimationFrame(() => sceneEngineRef.current?.spotlight(spot));
-      }
-    },
-    [applySetup, handleSelectView, setStepThroughMode]
-  );
-
-  const openCourseLesson = useCallback(
-    (l: CourseLesson) => {
-      setLessonIdx(null);
-      setLearnTab('course');
-      setCourseId(l.id);
-      runCourseAction({ explode: 0, ...l.setup }, true);
-      // Bring the 3D view and the lesson (now side by side) into view.
-      requestAnimationFrame(() => workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-    },
-    [runCourseAction]
-  );
-
-  const exitCourse = useCallback(() => {
-    setCourseId(null);
-    setStepThroughMode(false);
-    sceneEngineRef.current?.spotlight(null);
-    if (sceneEngineRef.current) sceneEngineRef.current.home(view);
-  }, [setStepThroughMode, view]);
-
-  const buildShareUrl = useCallback(() => {
-    const d = driveRef.current;
-    const q = new URLSearchParams();
-    if (courseId && learnTab === 'course') q.set('course', courseId);
-    else if (lessonIdx !== null) q.set('lesson', LESSONS[lessonIdx].id);
-    else {
-      q.set('view', view);
-      q.set('scenario', driveScenario);
-      q.set('mass', String(d.mass));
-      q.set('grade', String(d.grade));
-      q.set('program', d.driveProgram);
-      if (d.launchGearOverride) q.set('start', String(d.launchGearOverride));
-      if (d.stepThrough) q.set('step', '1');
-    }
-    return `${window.location.origin}${window.location.pathname}?${q.toString()}`;
-  }, [lessonIdx, view, driveScenario, courseId, learnTab]);
-
-  const copyShareUrl = useCallback(async () => {
-    const url = buildShareUrl();
-    window.history.replaceState(null, '', url);
-    try {
-      await navigator.clipboard.writeText(url);
-      return true;
-    } catch {
-      return false;
-    }
-  }, [buildShareUrl]);
-
   // Open a shared link once on load.
   const sharedAppliedRef = useRef(false);
   useEffect(() => {
     if (sharedAppliedRef.current) return;
     sharedAppliedRef.current = true;
     const q = new URLSearchParams(window.location.search);
-    const course = q.get('course');
-    const found = course ? findCourseLesson(course) : null;
-    if (found) {
-      openCourseLesson(found.lesson);
-      return;
-    }
-    const lesson = q.get('lesson');
-    const li = lesson ? LESSONS.findIndex((l) => l.id === lesson) : -1;
-    if (li >= 0) {
-      startLesson(li);
-      return;
-    }
     if (!q.get('scenario') && !q.get('view')) return;
     const num = (k: string) => (q.get(k) !== null && !Number.isNaN(Number(q.get(k))) ? Number(q.get(k)) : undefined);
     const prog = q.get('program');
@@ -515,7 +385,7 @@ export const App: React.FC = () => {
       launchGear: start === 1 || start === 2 ? start : 0,
       stepThrough: q.get('step') === '1'
     });
-  }, [applySetup, startLesson, openCourseLesson]);
+  }, [applySetup]);
 
   // Bench actions
   const handleEngageClutch = useCallback(() => {
@@ -872,11 +742,6 @@ export const App: React.FC = () => {
                 break;
               }
             }
-            // Lesson bookkeeping: remember which brakes were used since the chapter began.
-            if (d.brake > 0.02) lessonFlagsRef.current.serviceBrake = true;
-            if (d.engineBrakeStage > 0 || d.retarderStage > 0) lessonFlagsRef.current.auxBrake = true;
-            if (d.job && d.job.phase === 3 && d.job.csBrakeOn) lessonFlagsRef.current.csBrake = true;
-            if (d.job && d.job.phase === 3 && d.job.sync?.method === 'drag-only') lessonFlagsRef.current.dragSync = true;
             applyDriveState();
             if (pauseAtPhase) setSimState((prev) => ({ ...prev, running: false }));
           } else {
@@ -1048,46 +913,6 @@ export const App: React.FC = () => {
   const driveSim = driveRef.current;
   const isBenchDisabled = !!shiftJobRef.current || !!clutchJobRef.current;
 
-  // Lesson check context (counters relative to when the chapter started)
-  const lessonCtx: LessonContext | null =
-    lessonIdx === null
-      ? null
-      : {
-          rpm: simState.rpm,
-          throttle: driveSim.throttle,
-          gear: driveSim.gear,
-          speedKmh: Math.abs(driveSim.v * 3.6),
-          clutchMode: currentCalc.mode,
-          turn: simState.turn,
-          launchesSinceStart: driveSim.monitor.launches - lessonBaseRef.current.launches,
-          rangeChangesSinceStart: driveSim.monitor.rangeChanges - lessonBaseRef.current.rangeChanges,
-          csBrakeUsesSinceStart: lessonFlagsRef.current.csBrake ? 1 : 0,
-          dragOnlyShiftSinceStart: lessonFlagsRef.current.dragSync,
-          serviceBrakeUsedSinceStart: lessonFlagsRef.current.serviceBrake,
-          auxBrakeUsedSinceStart: lessonFlagsRef.current.auxBrake,
-          hillStartGears: driveSim.monitor.events
-            .filter((e) => e.id > lessonBaseRef.current.lastEventId && e.kind === 'launch' && e.massT >= 39 && e.gradePct >= 4)
-            .map((e) => Number(e.label.slice(-1)))
-        };
-
-  const courseOpen = learnTab === 'course' && !!courseId;
-  const courseTelemetry: CourseTelemetry = {
-    rpm: simState.rpm,
-    torque: currentCalc.torque,
-    power: currentCalc.power,
-    gear: mode === 'drive' ? driveSim.gear : simState.gear,
-    ratio: currentCalc.ratio,
-    speed: currentCalc.speed,
-    slip: currentCalc.delta,
-    clamp: currentCalc.clamp,
-    wheelTorque: currentCalc.wheelTorque,
-    input: currentCalc.input,
-    output: currentCalc.output,
-    engineBrake: driveSim.engineBrakeStage,
-    retarder: driveSim.retarderStage,
-    auxBrakeKw: driveSim.sinkPower.engineBrake + driveSim.sinkPower.retarder
-  };
-
   // Text status strings
   const flowStatus =
     shiftJobRef.current
@@ -1150,34 +975,6 @@ export const App: React.FC = () => {
           onOpenResearch={() => researchRef.current?.open()}
         />
 
-        <div className="learn-switch" role="tablist" aria-label="Learning mode">
-          <button role="tab" aria-selected={learnTab === 'course'} onClick={() => setLearnTab('course')}>
-            Engine to wheels · course
-          </button>
-          <button role="tab" aria-selected={learnTab === 'experiments'} onClick={() => setLearnTab('experiments')}>
-            Guided experiments
-          </button>
-        </div>
-
-        {learnTab === 'course' ? (
-          !courseId && <CoursePanel
-            activeId={courseId}
-            telemetry={courseTelemetry}
-            onOpen={openCourseLesson}
-            onAction={(a) => runCourseAction(a)}
-            onExit={exitCourse}
-            onCopyLink={copyShareUrl}
-          />
-        ) : (
-          <LessonPanel
-            activeIdx={lessonIdx}
-            ctx={lessonCtx}
-            onStart={startLesson}
-            onExit={exitLesson}
-            onCopyLink={copyShareUrl}
-          />
-        )}
-
         <SoundBar
           audioEnabled={audioEnabled}
           audioVolume={audioVolume}
@@ -1186,7 +983,7 @@ export const App: React.FC = () => {
           onChangeVolume={handleChangeVolume}
         />
 
-        <div className={`workspace${courseOpen ? ' course-mode' : ''}`} ref={workspaceRef}>
+        <div className="workspace">
           <DriverControls
             mode={mode}
             view={view}
@@ -1394,19 +1191,7 @@ export const App: React.FC = () => {
             onMountCanvases={handleMountCanvases}
           />
 
-          {courseOpen ? (
-            <CoursePanel
-              compact
-              activeId={courseId}
-              telemetry={courseTelemetry}
-              onOpen={openCourseLesson}
-              onAction={(a) => runCourseAction(a)}
-              onExit={exitCourse}
-              onCopyLink={copyShareUrl}
-            />
-          ) : (
-            <DetailPanel view={view} selectedStage={selectedStage} />
-          )}
+          <DetailPanel view={view} selectedStage={selectedStage} />
         </div>
 
         {/* Gear groups and power flow through the PowerShift 3 box */}
