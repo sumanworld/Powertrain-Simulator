@@ -28,6 +28,18 @@ npm run build
 npm run preview
 ```
 
+## Anatomy explorer
+
+Open `?anatomy` (or "Anatomy explorer" in the header) for an interactive, real-scale 3D anatomy of the Actros 963 drivetrain: OM 471 engine, clutch, G 211-12 gearbox, secondary retarder, propeller shaft and R 440 hypoid rear axle, 34 parts in all.
+
+- Orbit, zoom and click any part. Its card explains what it does and how it works and lists facts.
+- Explode, cutaway (adjustable cut depth), X-ray, isolate and hide by part or system.
+- Pick a gear (R, N, 1–12). Every shaft turns at its true relative speed, the gears that carry torque glow, and the readouts show the overall ratio (for example 14.930 × 2.611 in 1st).
+- "Follow the power" walks the torque path from pistons to tyres in 16 steps.
+- `?anatomy=<part id>` links straight to a part, for example `?anatomy=gbx.range`.
+
+Each fact links to the page it was checked against: the Mercedes-Benz Powertrain Truck EURO VI brochure (with page numbers), the Mercedes-Benz Powertrain gearbox page, the Roadstars and Daimler Truck OM 471 articles, and the ZF aftermarket parts catalogue for the G 211-12. Values that only describe the 3D model are marked "model". The parts are original procedural models (`src/anatomy/`), not copies of manufacturer CAD.
+
 ## Engine to wheels course
 
 The "Engine to wheels · course" tab is a chaptered walk through the Actros powertrain: 14 lessons in 6 chapters (the power path, the OM 471 engine, the clutch, the G 211-12 gearbox and its countershaft, braking without wear, driveline and axle). Each lesson has four tabs: Overview, Key parts, Steps and Try it. Opening a lesson sets up the simulator and puts the lesson beside the 3D view; picking a key part or a step turns the camera to that part and marks it, and live readouts (engine speed, torque, gear, clutch slip, braking power and so on) update as the truck runs. Progress ("explored") is kept in the browser. Link straight to a lesson with `?course=<lesson-id>`, for example `?course=countershaft`. Lesson content lives in `src/data/course.ts`.
