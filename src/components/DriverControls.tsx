@@ -137,7 +137,6 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
 
   return (
     <aside className="control" aria-label="Simulation controls">
-      <p className="eyebrow">Driver controls</p>
       <div className="pair">
         <button
           className="primary"
@@ -155,7 +154,7 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
       {/* Drive mode controls */}
       {!isConverter && mode === 'drive' && (
         <div className="drive-only truck-only" style={{ display: 'block' }}>
-          <label htmlFor="drive-scenario">Start an experiment</label>
+          <label htmlFor="drive-scenario">Experiment</label>
           <select
             id="drive-scenario"
             value={driveScenario}
@@ -253,82 +252,8 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
             </button>
           </div>
 
-          {/* 3-Stage High Performance Engine Brake */}
-          <div style={{ marginTop: '16px', borderTop: '1px solid var(--line)', paddingTop: '10px' }}>
-            <label htmlFor="engine-brake-stage">
-              High Performance Engine Brake (HPEB)
-              <output style={{ float: 'right', color: '#62d8ee' }}>
-                {engineBrakeLabels[engineBrakeStage]}
-              </output>
-            </label>
-            <input
-              id="engine-brake-stage"
-              type="range"
-              min="0"
-              max="3"
-              step="1"
-              value={engineBrakeStage}
-              onChange={(e) => onSetEngineBrakeStage(Number(e.target.value))}
-            />
-            <div className="ends">
-              <span>0: Off</span>
-              <span>1</span>
-              <span>2</span>
-              <span>3: 340 kW</span>
-            </div>
-          </div>
-
-          {/* Voith Secondary Water Retarder */}
-          <div style={{ marginTop: '12px' }}>
-            <label htmlFor="retarder-stage">
-              Secondary Water Retarder (Aquatarder)
-              <output style={{ float: 'right', color: '#ffb665' }}>
-                {retarderStage === 0 ? 'Off' : `Stage ${retarderStage} (${Math.round((retarderStage / 5) * 3500)} Nm)`}
-              </output>
-            </label>
-            <input
-              id="retarder-stage"
-              type="range"
-              min="0"
-              max="5"
-              step="1"
-              value={retarderStage}
-              onChange={(e) => onSetRetarderStage(Number(e.target.value))}
-            />
-            <div className="ends">
-              <span>0: Off</span>
-              <span>1</span>
-              <span>2</span>
-              <span>3</span>
-              <span>4</span>
-              <span>5: 3,500 Nm</span>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '10px' }}>
-            <label className="check" style={{ marginTop: '6px' }}>
-              <input
-                type="checkbox"
-                id="ecoroll-toggle"
-                checked={ecoRollEnabled}
-                onChange={(e) => onSetEcoRollEnabled(e.target.checked)}
-              />
-              PPC EcoRoll
-            </label>
-
-            <label className="check" style={{ marginTop: '6px' }}>
-              <input
-                type="checkbox"
-                id="skip-shift-toggle"
-                checked={skipShiftEnabled}
-                onChange={(e) => onSetSkipShiftEnabled(e.target.checked)}
-              />
-              Skip-shifting
-            </label>
-          </div>
-
-          <details className="drive-settings">
-            <summary>Load & simulation settings</summary>
+          <details className="drive-settings" open>
+            <summary>Truck and road</summary>
             <label htmlFor="truck-mass">
               Combination mass <output id="truck-mass-value">{Math.round(mass / 1000)} t</output>
             </label>
@@ -355,14 +280,85 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
               onChange={(e) => onSetGrade(Number(e.target.value))}
             />
 
+            <label htmlFor="speed-limit">Speed limiter</label>
+            <select
+              id="speed-limit"
+              value={speedLimit}
+              onChange={(e) => onSetSpeedLimit(Number(e.target.value))}
+            >
+              <option value="90">90 km/h · EU legal heavy truck limit (standard)</option>
+              <option value="85">85 km/h · Fleet economy governor</option>
+              <option value="100">100 km/h · Express delivery</option>
+              <option value="0">Unrestricted · Test bench (up to 140 km/h)</option>
+            </select>
+          </details>
+
+          <details className="drive-settings">
+            <summary>Engine brake and retarder</summary>
+          {/* 3-Stage High Performance Engine Brake */}
+          <div style={{ marginTop: '16px', borderTop: '1px solid var(--line)', paddingTop: '10px' }}>
+            <label htmlFor="engine-brake-stage">
+              Engine brake
+              <output style={{ float: 'right', color: '#62d8ee' }}>
+                {engineBrakeLabels[engineBrakeStage]}
+              </output>
+            </label>
+            <input
+              id="engine-brake-stage"
+              type="range"
+              min="0"
+              max="3"
+              step="1"
+              value={engineBrakeStage}
+              onChange={(e) => onSetEngineBrakeStage(Number(e.target.value))}
+            />
+            <div className="ends">
+              <span>0: Off</span>
+              <span>1</span>
+              <span>2</span>
+              <span>3: 340 kW</span>
+            </div>
+          </div>
+
+          {/* Voith Secondary Water Retarder */}
+          <div style={{ marginTop: '12px' }}>
+            <label htmlFor="retarder-stage">
+              Retarder
+              <output style={{ float: 'right', color: '#ffb665' }}>
+                {retarderStage === 0 ? 'Off' : `Stage ${retarderStage} (${Math.round((retarderStage / 5) * 3500)} Nm)`}
+              </output>
+            </label>
+            <input
+              id="retarder-stage"
+              type="range"
+              min="0"
+              max="5"
+              step="1"
+              value={retarderStage}
+              onChange={(e) => onSetRetarderStage(Number(e.target.value))}
+            />
+            <div className="ends">
+              <span>0: Off</span>
+              <span>1</span>
+              <span>2</span>
+              <span>3</span>
+              <span>4</span>
+              <span>5: 3,500 Nm</span>
+            </div>
+          </div>
+
+          </details>
+
+          <details className="drive-settings">
+            <summary>Gears</summary>
             <label htmlFor="drive-auto">Gear control</label>
             <select
               id="drive-auto"
               value={autoGear ? 'auto' : 'manual'}
               onChange={(e) => onSetAutoGear(e.target.value === 'auto')}
             >
-              <option value="auto">Automatic decisions</option>
-              <option value="manual">Manual teaching requests</option>
+              <option value="auto">Automatic</option>
+              <option value="manual">Manual</option>
             </select>
             <div className="pair">
               <button id="drive-down" onClick={() => onShiftDrive(-1)}>
@@ -373,6 +369,32 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
               </button>
             </div>
 
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '10px' }}>
+            <label className="check" style={{ marginTop: '6px' }}>
+              <input
+                type="checkbox"
+                id="ecoroll-toggle"
+                checked={ecoRollEnabled}
+                onChange={(e) => onSetEcoRollEnabled(e.target.checked)}
+              />
+              EcoRoll
+            </label>
+
+            <label className="check" style={{ marginTop: '6px' }}>
+              <input
+                type="checkbox"
+                id="skip-shift-toggle"
+                checked={skipShiftEnabled}
+                onChange={(e) => onSetSkipShiftEnabled(e.target.checked)}
+              />
+              Skip-shifting
+            </label>
+          </div>
+
+          </details>
+
+          <details className="drive-settings">
+            <summary>Time</summary>
             <label htmlFor="sim-rate">Simulation time</label>
             <select
               id="sim-rate"
@@ -385,7 +407,7 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
               <option value="5">5× · reach cruise sooner</option>
             </select>
 
-            <label htmlFor="shift-stretch">Shift duration · assumed</label>
+            <label htmlFor="shift-stretch">Gear change duration</label>
             <select
               id="shift-stretch"
               disabled={isShifting}
@@ -397,32 +419,22 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
               <option value="3">4.26 seconds</option>
             </select>
 
-            <label htmlFor="speed-limit">Road speed governor (Limiter)</label>
-            <select
-              id="speed-limit"
-              value={speedLimit}
-              onChange={(e) => onSetSpeedLimit(Number(e.target.value))}
-            >
-              <option value="90">90 km/h · EU legal heavy truck limit (standard)</option>
-              <option value="85">85 km/h · Fleet economy governor</option>
-              <option value="100">100 km/h · Express delivery</option>
-              <option value="0">Unrestricted · Test bench (up to 140 km/h)</option>
-            </select>
-            <p className="small" style={{ margin: '4px 0 10px', color: '#97adb8', lineHeight: 1.4 }}>
-              Why 88.9 km/h? Under EU 92/6/EEC law, fuel injection begins tapering 3 km/h before the 90 km/h ceiling. At 88.9 km/h, reduced engine tractive force matches aerodynamic drag + rolling resistance, producing the steady cruise equilibrium.
-            </p>
+          </details>
 
-            <div style={{ background: '#09131d', padding: '10px', borderRadius: '6px', marginTop: '12px', fontSize: '12px' }}>
-              <div style={{ color: '#8de4b9', fontWeight: 600, marginBottom: '4px' }}>Keyboard Controls:</div>
-              <div><b>W</b>: Accelerator · <b>S</b>: Service brake</div>
-              <div><b>B</b>: Engine brake stalk (0..3)</div>
-              <div><b>R</b>: Secondary retarder (0..5)</div>
-              <div><b>E</b>: Toggle EcoRoll</div>
-              <div><b>[ / ]</b>: Shift down / up</div>
-            </div>
-
+          <details className="drive-settings">
+            <summary>Keyboard and notes</summary>
+            <dl className="keys">
+              <div><dt>W, S</dt><dd>Accelerator, service brake</dd></div>
+              <div><dt>B</dt><dd>Engine brake stage</dd></div>
+              <div><dt>R</dt><dd>Retarder stage</dd></div>
+              <div><dt>E</dt><dd>EcoRoll on or off</dd></div>
+              <div><dt>[ , ]</dt><dd>Shift down, up</dd></div>
+            </dl>
             <p className="small">
-              Brakes override accelerator fuel demand. Direction changes require a stop. Hill hold prevents rollback in this model.
+              Brakes override the accelerator. Changing direction needs a full stop. The truck holds itself on hills.
+            </p>
+            <p className="small">
+              Why 88.9 km/h? Under EU 92/6/EEC law, fuel injection begins tapering 3 km/h before the 90 km/h ceiling. At 88.9 km/h, reduced engine tractive force matches aerodynamic drag + rolling resistance, producing the steady cruise equilibrium.
             </p>
           </details>
         </div>
@@ -503,7 +515,7 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
 
           <label htmlFor="rpm">Engine speed</label>
           <div className="value-line">
-            <strong id="rpm-value">{benchRpm.toLocaleString()}</strong>
+            <strong id="rpm-value">{Math.round(benchRpm).toLocaleString()}</strong>
             <span className="unit">rpm</span>
           </div>
           <input
@@ -519,7 +531,7 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
 
           <label htmlFor="load">Torque demand</label>
           <div className="value-line">
-            <strong id="load-value">{benchLoad}</strong>
+            <strong id="load-value">{Math.round(benchLoad)}</strong>
             <span className="unit">%</span>
           </div>
           <input
@@ -579,7 +591,7 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
 
       {/* 3D Inspection details */}
       <details className="drive-settings">
-        <summary>3D inspection</summary>
+        <summary>3D view</summary>
         <label className="check">
           <input
             type="checkbox"

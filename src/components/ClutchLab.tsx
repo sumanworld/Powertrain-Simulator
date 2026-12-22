@@ -146,7 +146,6 @@ export const ClutchLab: React.FC<ClutchLabProps> = ({
     <section className="card clutch-lab" aria-label="Clutch and gear-change laboratory">
       <div className="lab-heading">
         <div>
-          <p className="eyebrow">Clutch & gear-change lab</p>
           <h3>See the coupling. Follow the torque.</h3>
         </div>
         <span id="clutch-mode" data-mode={calc.mode}>
@@ -266,7 +265,6 @@ export const ClutchLab: React.FC<ClutchLabProps> = ({
         <div className="shift-box">
           <div className="lab-heading">
             <div>
-              <p className="eyebrow">PowerShift 3 G 211-12 AMT Shifting</p>
               <h3>
                 Gear-change sequence <span id="shift-stage">{shiftStageText}</span>
               </h3>

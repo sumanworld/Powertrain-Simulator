@@ -1,15 +1,5 @@
 import React from 'react';
 
-export const Footer: React.FC = () => {
-  return (
-    <div className="foot">
-      <span>
-        ACTROS 963 / POWERTRAIN LAB ·{' '}
-        <a href="./index.html" download="index.html">
-          Download page HTML (keep JS/CSS folders alongside)
-        </a>
-      </span>
-      <span>Verified catalogue anchors · simplified mechanical and thermal simulation</span>
-    </div>
-  );
-};
+export const Footer: React.FC = () => (
+  <footer className="foot">An educational model. Ratios, torque and layout follow published data; timings, temperatures and wear are illustrative.</footer>
+);

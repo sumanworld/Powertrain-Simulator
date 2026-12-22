@@ -198,11 +198,10 @@ export const Stage3D: React.FC<Stage3DProps> = ({
               {calc.topTorqueActive && (
                 <div
                   style={{
-                    fontSize: '9px',
-                    letterSpacing: '1px',
+                    fontSize: '13px',
                     color: '#ffbd7e',
                     border: '1px solid #7d5930',
-                    background: '#2b1c10',
+                    background: 'var(--panel)',
                     borderRadius: '3px',
                     marginTop: '3px',
                     padding: '1px 3px'
@@ -214,11 +213,10 @@ export const Stage3D: React.FC<Stage3DProps> = ({
               {calc.isGovernorActive && (
                 <div
                   style={{
-                    fontSize: '9px',
-                    letterSpacing: '1px',
+                    fontSize: '13px',
                     color: '#77e6bc',
                     border: '1px solid #2e7a5d',
-                    background: '#0d281e',
+                    background: 'var(--raised)',
                     borderRadius: '3px',
                     marginTop: '3px',
                     padding: '1px 3px'
@@ -256,7 +254,8 @@ export const Stage3D: React.FC<Stage3DProps> = ({
             <b id="dash-accel">{driveAccel.toFixed(2)} m/s²</b>
             <span id="dash-brake">{brakeStatusText}</span>
             <span style={{ color: '#8ee6b7' }}>
-              {calc.fuelL100km.toFixed(1)} L/100km · {calc.fuelLph.toFixed(1)} L/h
+              {Math.abs(calc.speed) > 3 && `${calc.fuelL100km.toFixed(1)} l/100 km, `}
+              {calc.fuelLph.toFixed(1)} l/h
             </span>
           </div>
         </div>
@@ -303,11 +302,11 @@ export const Stage3D: React.FC<Stage3DProps> = ({
           aria-label="Rotatable 3D powertrain. Drag to orbit, scroll or pinch to zoom. Arrow keys orbit, plus and minus zoom. Use the view buttons to inspect each subsystem."
         />
         <canvas id="labels-layer" ref={labelsCanvasRef} aria-hidden="true" />
-        <div className="canvas-hint">Drag to orbit · pinch / scroll to zoom · click a component</div>
       </div>
 
       <div className="statusbar">
         <span id="flow-status">{(!running ? 'Paused · ' : '') + flowStatus}</span>
+        <span className="canvas-hint">Drag to turn, scroll to zoom, click a part</span>
         <span id="gear-status">{gearStatus}</span>
       </div>
     </section>

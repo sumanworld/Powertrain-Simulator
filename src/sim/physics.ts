@@ -198,6 +198,19 @@ export interface EnergySinks {
 }
 export const emptySinks = (): EnergySinks => ({ engineBrake: 0, engineDrag: 0, retarder: 0, service: 0, road: 0, grade: 0 });
 
+/** Condition of the parts that wear or fail. Used for fault injection; healthy() changes nothing. */
+export interface PartCondition {
+  /** Share of the countershaft brake's torque that is left, 0..1. */
+  csBrake: number;
+  /** Share of the clutch's torque capacity that is left, 0..1. */
+  clutchCapacity: number;
+  /** Torque a clutch that does not release fully still transmits while "open", Nm. */
+  clutchDrag: number;
+  /** Air-actuated phases (release, select, re-engage) take this many times longer. */
+  actuatorSlow: number;
+}
+export const healthy = (): PartCondition => ({ csBrake: 1, clutchCapacity: 1, clutchDrag: 0, actuatorSlow: 1 });
+
 export class DriveSim {
   v: number = 0;
   w: number = (600 * Math.PI) / 30;
@@ -269,6 +282,11 @@ export class DriveSim {
   csBrakeEnabled: boolean = true;
   /** Result of the most recent speed match, for the gearbox card. */
   lastSync: (SyncState & { from: number; to: number }) | null = null;
+  /** Part condition used by the Analysis lab. All 1/0 = healthy. Survives scenario changes. */
+  condition: PartCondition = healthy();
+  /** Set while the engine is brought back up to gearbox speed before EcoRoll ends. */
+  ecoRollExiting: boolean = false;
+  ecoRollEndedAt: number = -10;
   /** Scripted stop-start manoeuvring (yard shunting). */
   shunt: boolean = false;
   shuntPhase: 'go' | 'stop' | 'wait' = 'go';
@@ -327,6 +345,8 @@ export class DriveSim {
       skipShiftEnabled: true,
       speedLimit: 90,
       isGovernorActive: false,
+      ecoRollExiting: false,
+      ecoRollEndedAt: -10,
       counters: emptyCounters(),
       shunt: false,
       shuntPhase: 'go' as const,
@@ -371,6 +391,7 @@ export class DriveSim {
     this.locked = false;
     this.lastShift = this.time;
     this.ecoRollActive = false;
+    this.ecoRollExiting = false;
     this.log('Selected ' + r);
     return true;
   }
@@ -422,13 +443,15 @@ export class DriveSim {
     let torque = -(SYNC.dragA + SYNC.dragB * this.input);
     s.brakeOn = false;
     s.assistOn = false;
+    if (this.condition.clutchDrag > 0) torque += limit((this.rpm() - this.input) * 2, -1, 1) * this.condition.clutchDrag;
+    const brakeTorque = SYNC.brakeTorque * this.condition.csBrake;
     if (phase === 3) {
       s.time += h;
       if (s.method === 'countershaft-brake' && err > SYNC.aim * 0.5) {
         // Released just before the match so the shaft does not undershoot.
-        torque -= SYNC.brakeTorque;
+        torque -= brakeTorque;
         s.brakeOn = true;
-        s.brakeKJ += (SYNC.brakeTorque * wIn * h) / 1000;
+        s.brakeKJ += (brakeTorque * wIn * h) / 1000;
       } else if (s.method === 'engine-speed-up' && err < -SYNC.aim * 0.5) {
         const assist = limit((this.rpm() - this.input) * SYNC.assistGain, 0, SYNC.assistMax);
         torque += assist;
@@ -550,30 +573,47 @@ export class DriveSim {
       return;
     }
 
-    // EcoRoll: Automatic neutral coasting on slight descents (-1% to -3.5%) when cruise/coast active
-    if (
+    // EcoRoll: automatic neutral coasting on slight descents (about -1% to -4%) at cruise speed.
+    // Entry and exit use different limits. With one shared limit the governor's pedal cut near the set
+    // speed made EcoRoll switch on and off every few hundredths of a second, slamming the clutch each time.
+    const allowed =
       this.ecoRollEnabled &&
       this.auto &&
       this.range === 'D' &&
-      speedKmh > 45 &&
-      speedKmh < 92 &&
-      this.grade < -0.8 &&
-      this.grade > -4.0 &&
-      p < 0.05 &&
       this.brake < 0.02 &&
       this.engineBrakeStage === 0 &&
-      this.retarderStage === 0
-    ) {
-      if (!this.ecoRollActive) {
+      !this.engineBrake &&
+      this.retarderStage === 0;
+    if (!this.ecoRollActive) {
+      if (allowed && this.launched && speedKmh > 45 && speedKmh < 92 && this.grade < -0.8 && this.grade > -4.0 && p < 0.05 && this.time - this.ecoRollEndedAt > 3) {
         this.ecoRollActive = true;
+        this.ecoRollExiting = false;
         this.log('EcoRoll engaged: engine idling, uncoupled coasting on ' + this.grade.toFixed(1) + '% descent.');
       }
-      this.reason = 'EcoRoll active: free kinetic coasting on downhill gradient. Engine at 600 RPM idle.';
-      return;
-    } else if (this.ecoRollActive) {
-      this.ecoRollActive = false;
+    } else if (!this.ecoRollExiting) {
+      // While rolling, the driver (or cruise control) only asks for drive again once speed has dropped 4 km/h.
+      const demand = this.throttle * limit((govTarget - 4 - speedKmh) / 3, 0, 1);
+      const roadOk = this.grade < -0.4 && this.grade > -4.5 && speedKmh > 40 && speedKmh < 95;
+      if (!allowed || !roadOk || demand > 0.05) {
+        this.ecoRollExiting = true;
+        this.gear = this.bestGear();
+      }
+    }
+    if (this.ecoRollActive && this.ecoRollExiting) {
+      // Bring the engine up to gearbox speed first, then close the clutch.
       this.gear = this.bestGear();
-      this.log('EcoRoll disengaged: re-engaging gear ' + this.gear + ' for propulsion / speed hold.');
+      if (Math.abs(this.rpm() - this.target(this.gear)) < 30) {
+        this.ecoRollActive = false;
+        this.ecoRollExiting = false;
+        this.ecoRollEndedAt = this.time;
+        this.log('EcoRoll ended: engine matched to gear ' + this.gear + ', drive restored.');
+      }
+    }
+    if (this.ecoRollActive) {
+      this.reason = this.ecoRollExiting
+        ? 'EcoRoll ending: the engine is speeding up to match the gearbox before the clutch closes.'
+        : 'EcoRoll active: free kinetic coasting on downhill gradient. Engine at 600 RPM idle.';
+      return;
     }
 
     if (this.range === 'N') {
@@ -741,7 +781,7 @@ export class DriveSim {
       j.doneT = j.doneT ?? [];
       // Every phase has a fixed length except "Match speeds", which lasts until the input shaft
       // is within SYNC.aim of the target (or the control unit times out).
-      const fixed = (k: number) => DRIVE_PHASES[k][1] * stretch;
+      const fixed = (k: number) => DRIVE_PHASES[k][1] * stretch * (k === 1 || k === 4 || k === 5 ? this.condition.actuatorSlow : 1);
       while (j.phase < 6) {
         const k = j.phase;
         const done = k === 3 ? this.syncFinished(j) : j.phaseT >= fixed(k);
@@ -778,7 +818,7 @@ export class DriveSim {
     let pedal = this.brake > 0.02 ? 0 : this.throttle;
     pedal *= limit((govTargetStep - speedKmhNow) / 3, 0, 1);
     this.fuel += (pedal - this.fuel) * (1 - Math.exp(-dt / 0.3));
-    if (this.brake > 0.02) this.fuel = 0;
+    if (this.brake > 0.02 || this.ecoRollActive) this.fuel = 0;
 
     const rpm = this.rpm();
     const J = 4;
@@ -801,6 +841,9 @@ export class DriveSim {
       const lead = this.job.sync?.method === 'engine-speed-up' && this.job.phase === 3 ? SYNC.engineLead : 0;
       te = limit(((Math.max(600, this.target(this.job.to) + lead) * Math.PI) / 30 - this.w) * (J / 0.12), -700, 1100);
     }
+    if (this.ecoRollActive && this.ecoRollExiting) {
+      te = limit(((this.target(this.gear) * Math.PI) / 30 - this.w) * (J / 0.12), -700, 1100);
+    }
     if (rpm > 2100) te = Math.min(te, -400);
     this.te = te;
 
@@ -817,7 +860,7 @@ export class DriveSim {
     cap *= limit((rpm - 480) / 100, 0, 1);
     if (this.v < 0.1 && pedal < 0.02) cap = 0;
 
-    const capacity = 2800 * cap;
+    const capacity = 2800 * cap * this.condition.clutchCapacity;
     this.clamp = cap * 100;
     // Downshift speed match: the clutch closes partly for a moment so the engine can lift the input shaft.
     if (this.job?.sync?.assistOn) this.clamp = 30;
@@ -911,6 +954,7 @@ export class DriveSim {
       this.heat = 0;
       this.force = 0;
       this.ecoRollActive = false;
+      this.ecoRollExiting = false;
     }
 
     this.monitor.update({

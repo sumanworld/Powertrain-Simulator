@@ -244,7 +244,6 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
     <section className="card gearbox-card" aria-label="PowerShift 3 gear groups and power flow">
       <div className="lab-heading">
         <div>
-          <p className="eyebrow">G 211-12 · PowerShift 3 · how the 12 gears are made</p>
           <h3>Gear groups and power flow</h3>
         </div>
         <div className="gbx-head-tools">
