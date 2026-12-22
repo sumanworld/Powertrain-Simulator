@@ -12,8 +12,8 @@ export const GlossaryCard: React.FC = () => {
   );
 
   return (
-    <details className="sources glossary-card" id="glossary">
-      <summary>Glossary and model limits · {GLOSSARY.length} terms</summary>
+    <details className="sources glossary-card" id="glossary" open>
+      <summary>Glossary and model limits</summary>
       <div className="source-body">
         <div className="gl-tools">
           <input type="search" placeholder="Search terms…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search glossary" />

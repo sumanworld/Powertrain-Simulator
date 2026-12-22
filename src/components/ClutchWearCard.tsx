@@ -58,7 +58,6 @@ export const ClutchWearCard: React.FC<ClutchWearCardProps> = ({
     <section className="card clutch-wear-card" aria-label="Clutch heat and wear drivers">
       <div className="lab-heading">
         <div>
-          <p className="eyebrow">Dry clutch · the main wear item</p>
           <h3>Clutch heat and what drives wear</h3>
         </div>
         <div className="cw-actions">

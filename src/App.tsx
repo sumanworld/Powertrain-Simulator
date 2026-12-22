@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Header } from './components/Header';
-import { TopNav } from './components/TopNav';
-import { ModeBar } from './components/ModeBar';
-import { SoundBar } from './components/SoundBar';
 import { DriverControls } from './components/DriverControls';
 import { Stage3D } from './components/Stage3D';
+import { SimBar } from './components/SimBar';
+import { PanelTab, PanelTabs } from './components/PanelTabs';
 import { DetailPanel } from './components/DetailPanel';
 import { DecisionPanel } from './components/DecisionPanel';
 import { ClutchLab } from './components/ClutchLab';
@@ -16,7 +15,7 @@ import { ClutchWearCard } from './components/ClutchWearCard';
 import { BrakingEnergyCard } from './components/BrakingEnergyCard';
 import { GlossaryCard } from './components/GlossaryCard';
 import { BsfcMap } from './components/BsfcMap';
-import { ResearchSection, ResearchSectionHandle } from './components/ResearchSection';
+import { ResearchSection } from './components/ResearchSection';
 import { Footer } from './components/Footer';
 
 import { DriveSim, converterResult, RATIOS, MODEL, fullTorque, limit, ease, DRIVE_PHASES } from './sim/physics';
@@ -119,7 +118,7 @@ export const App: React.FC = () => {
 
   // Scene & Canvas
   const sceneEngineRef = useRef<SceneEngine | null>(null);
-  const researchRef = useRef<ResearchSectionHandle>(null);
+  const [panel, setPanel] = useState<string>('gearbox');
 
   // Animation values refs
   const anglesRef = useRef({
@@ -964,18 +963,256 @@ export const App: React.FC = () => {
       ? 'The engine absorbs energy from the wheels. Negative torque does not reverse forward wheel rotation. A bench or downhill energy source would sustain this operating point.'
       : 'Gear ratio changes speed and torque. These speeds assume the chosen tyre radius and final drive. Use the shift buttons to see speed matching and torque interruption rather than an instantaneous operating-point change.';
 
+  // Detail panels under the simulator, one visible at a time.
+  const tabs: PanelTab[] = [
+    ...(view === 'converter'
+      ? []
+      : [
+          { id: 'gearbox', name: 'Gearbox', content: () => (
+            <GearboxSchematic
+            mode={mode}
+            gear={simState.gear}
+            job={mode === 'drive' ? driveSim.job : benchShiftJob}
+            clamp={currentCalc.clamp}
+            clutchMode={currentCalc.mode}
+            engineRpm={simState.rpm}
+            inputRpm={currentCalc.input}
+            outputRpm={currentCalc.output}
+            transmitted={currentCalc.transmitted}
+            retarderStage={mode === 'drive' ? driveSim.retarderStage : 0}
+            ecoRollActive={mode === 'drive' && driveSim.ecoRollActive}
+            counters={mode === 'drive' ? driveSim.counters : undefined}
+            stepThrough={mode === 'drive' ? stepThrough : undefined}
+            onSetStepThrough={setStepThroughMode}
+            pausedAtPhase={mode === 'drive' && stepThrough && !simState.running && !!driveSim.job}
+            onNextPhase={() => setSimState((prev) => ({ ...prev, running: true }))}
+            sync={mode === 'drive' ? driveSim.job?.sync ?? null : null}
+            syncTarget={mode === 'drive' && driveSim.job ? driveSim.target(driveSim.job.to) : undefined}
+            lastSync={mode === 'drive' ? driveSim.lastSync : null}
+            csBrakeEnabled={mode === 'drive' ? driveSim.csBrakeEnabled : undefined}
+            onToggleCsBrake={
+              mode === 'drive'
+                ? (on: boolean) => {
+                    driveSim.csBrakeEnabled = on;
+                    setSimState((prev) => ({ ...prev }));
+                  }
+                : undefined
+            }
+          />
+          ) },
+          { id: 'clutch', name: 'Clutch', content: () => (
+            <>
+              {mode === 'drive' && (
+                <ClutchWearCard
+            tempC={driveSim.monitor.tempC}
+            peakTempC={driveSim.monitor.peakTempC}
+            slipKw={driveSim.heat}
+            live={driveSim.monitor.live}
+            events={driveSim.monitor.events}
+            duty={driveSim.monitor.summary()}
+            launchGearOverride={driveSim.launchGearOverride}
+            onSetLaunchGear={(g) => {
+              driveSim.launchGearOverride = g;
+              if (driveSim.v < 0.1 && driveSim.range === 'D' && !driveSim.job) driveSim.gear = driveSim.launchGear();
+              applyDriveState();
+            }}
+            scenario={driveScenario}
+            onScenario={handleSelectDriveScenario}
+            onClear={() => {
+              driveSim.monitor.clear();
+              applyDriveState();
+            }}
+          />
+              )}
+              <ClutchLab
+            mode={mode}
+            calc={currentCalc}
+            engineRpm={simState.rpm}
+            clutchEnergy={simState.clutchEnergy}
+            clamp={simState.clamp}
+            onSetClamp={(cl) => {
+              shiftJobRef.current = null;
+              clutchJobRef.current = null;
+              setSimState((prev) => ({
+                ...prev,
+                inputRpm: currentCalc.input,
+                clutchMode: 'bench',
+                clamp: cl,
+                clutch: cl > 0,
+                brake: false
+              }));
+              setLabMessage('Clamp controls capacity, not slip speed. Set gearbox input RPM separately to explore slip on this test bench.');
+            }}
+            inputRpm={simState.inputRpm}
+            onSetInputRpm={(irpm) => {
+              shiftJobRef.current = null;
+              clutchJobRef.current = null;
+              setSimState((prev) => ({
+                ...prev,
+                clutchMode: 'bench',
+                inputRpm: irpm,
+                brake: false
+              }));
+              setLabMessage('Bench-imposed shaft speed: slip is the difference between flywheel and disc RPM. Actual vehicle acceleration is not modelled.');
+            }}
+            onEngage={handleEngageClutch}
+            onRelease={handleReleaseClutch}
+            onSlipDemo={handleSlipDemo}
+            shiftJob={benchShiftJob}
+            driveJob={mode === 'drive' ? driveSim.job : null}
+            clutchJob={clutchJobRef.current}
+            onShiftDown={() => handleRequestShift(-1)}
+            onShiftUp={() => handleRequestShift(1)}
+            onShiftDemo={handleRunShiftDemo}
+            onCancelShift={handleCancelShift}
+            labMessage={
+              mode === 'drive'
+                ? `Driving mode: ${currentCalc.mode.toLowerCase()} clutch · ${Math.round(currentCalc.clamp)}% clamp command. Flywheel and input speed are solved with engine and vehicle inertia. ${
+                    driveSim.job
+                      ? DRIVE_PHASES[driveSim.job.phase][0]
+                      : currentCalc.mode === 'Slipping'
+                      ? 'Friction transfers torque while the two sides rotate at different speeds.'
+                      : currentCalc.mode === 'Locked'
+                      ? 'Static friction couples equal shaft speeds, with essentially zero slip heating.'
+                      : 'The vehicle can continue rolling with the clutch open.'
+                  }`
+                : labMessage
+            }
+            gear={simState.gear}
+            heatHistory={heatHistory}
+            disabled={isBenchDisabled}
+          />
+            </>
+          ) },
+          ...(mode === 'drive'
+            ? [
+                { id: 'shifts', name: 'Shift decisions', content: () => (
+                  <DecisionPanel
+            job={driveSim.job}
+            gear={driveSim.gear}
+            clutchMode={currentCalc.mode}
+            reason={driveSim.noticeUntil > driveSim.time ? driveSim.notice : driveSim.reason}
+            downThreshold={driveSim.down}
+            upThreshold={driveSim.up}
+            targetSpeed={driveSim.job ? driveSim.target(driveSim.job.to) : driveSim.gear > 0 && driveSim.gear < 12 ? driveSim.target(driveSim.gear + 1) : null}
+            clutchTorque={driveSim.tc}
+            force={driveSim.force}
+            road={driveSim.road}
+            trace={driveSim.trace}
+            events={driveSim.events}
+            driveTime={driveSim.time}
+            topTorqueActive={driveSim.topTorqueActive}
+            ecoRollActive={driveSim.ecoRollActive}
+            fuelL100km={currentCalc.fuelL100km}
+            fuelLph={currentCalc.fuelLph}
+            bsfc={currentCalc.bsfc}
+            onInspectShift={() => {
+              handleSelectView('transmission');
+              setSimState((prev) => ({ ...prev, cutaway: true }));
+            }}
+            onExportCsv={handleExportCsv}
+          />
+                ) },
+                { id: 'braking', name: 'Braking', content: () => (
+                  <BrakingEnergyCard
+            power={driveSim.sinkPower}
+            energy={driveSim.sinkEnergy}
+            speedKmh={Math.abs(driveSim.v * 3.6)}
+            engineBrakeStage={engineBrakeStage}
+            retarderStage={retarderStage}
+            serviceBrake={driveSim.brake}
+            onEngineBrake={(stg) => {
+              setEngineBrakeStage(stg);
+              driveSim.engineBrakeStage = stg;
+              applyDriveState();
+            }}
+            onRetarder={(stg) => {
+              setRetarderStage(stg);
+              driveSim.retarderStage = stg;
+              applyDriveState();
+            }}
+            onScenario={handleSelectDriveScenario}
+            onReset={() => {
+              driveSim.resetEnergy();
+              applyDriveState();
+            }}
+          />
+                ) }
+              ]
+            : []),
+          { id: 'power', name: 'Power and fuel', content: () => (
+            <>
+              <Metrics calc={currentCalc} torqueDesc={torqueDesc} speedDesc={speedDesc} />
+              <BsfcMap
+            rpm={simState.rpm}
+            torque={Math.max(0, currentCalc.torque)}
+            bsfc={currentCalc.bsfc}
+            fuelLph={currentCalc.fuelLph}
+            fuelL100km={currentCalc.fuelL100km}
+            topTorqueActive={driveSim.topTorqueActive}
+          />
+              <MechanismCard
+              calc={currentCalc}
+              mechanismExplain={mechanismExplain}
+              engineAngle={anglesRef.current.angle}
+            />
+            </>
+          ) },
+          { id: 'exhaust', name: 'Exhaust', content: () => (
+            <ExhaustCard
+              temp={simState.temp}
+              soot={simState.soot}
+              regen={simState.regen}
+              adblue={simState.adblue}
+              onSelectStage={(stage) => {
+                handleSelectView('exhaust');
+                setSelectedStage(stage);
+              }}
+              onColdStart={() => setSimState((prev) => ({ ...prev, temp: 30, regen: false }))}
+              onWarmSystem={() => setSimState((prev) => ({ ...prev, temp: 320 }))}
+              onToggleRegen={() => {
+                shiftJobRef.current = null;
+                clutchJobRef.current = null;
+                setSimState((prev) => {
+                  const nextRegen = !prev.regen;
+                  return {
+                    ...prev,
+                    regen: nextRegen,
+                    brake: nextRegen ? false : prev.brake,
+                    load: nextRegen ? 20 : prev.load,
+                    rpm: nextRegen ? 1100 : prev.rpm,
+                    gear: nextRegen ? 0 : prev.gear,
+                    soot: nextRegen ? Math.max(prev.soot, 50) : prev.soot,
+                    running: true,
+                    view: nextRegen ? 'exhaust' : prev.view
+                  };
+                });
+                handleSelectView('exhaust');
+              }}
+              onToggleAdBlue={(en) => setSimState((prev) => ({ ...prev, adblue: en }))}
+            />
+          ) }
+        ]),
+    { id: 'guide', name: 'Guide', content: () => (
+      <>
+        <GlossaryCard />
+        <ResearchSection />
+      </>
+    ) }
+  ];
+
   return (
     <>
       <Header />
-      <TopNav currentView={view} onSelectView={handleSelectView} />
-      <main>
-        <ModeBar
+      <main className="sim">
+        <SimBar
           mode={mode}
-          onSetMode={handleSetMode}
-          onOpenResearch={() => researchRef.current?.open()}
-        />
-
-        <SoundBar
+          onSetMode={(m) => {
+            handleSetMode(m);
+            if (m === 'bench') setPanel('clutch');
+          }}
+          view={view}
+          onSelectView={handleSelectView}
           audioEnabled={audioEnabled}
           audioVolume={audioVolume}
           audioStatus={audioStatus}
@@ -1194,247 +1431,7 @@ export const App: React.FC = () => {
           <DetailPanel view={view} selectedStage={selectedStage} />
         </div>
 
-        {/* Gear groups and power flow through the PowerShift 3 box */}
-        {view !== 'converter' && (
-          <GearboxSchematic
-            mode={mode}
-            gear={simState.gear}
-            job={mode === 'drive' ? driveSim.job : benchShiftJob}
-            clamp={currentCalc.clamp}
-            clutchMode={currentCalc.mode}
-            engineRpm={simState.rpm}
-            inputRpm={currentCalc.input}
-            outputRpm={currentCalc.output}
-            transmitted={currentCalc.transmitted}
-            retarderStage={mode === 'drive' ? driveSim.retarderStage : 0}
-            ecoRollActive={mode === 'drive' && driveSim.ecoRollActive}
-            counters={mode === 'drive' ? driveSim.counters : undefined}
-            stepThrough={mode === 'drive' ? stepThrough : undefined}
-            onSetStepThrough={setStepThroughMode}
-            pausedAtPhase={mode === 'drive' && stepThrough && !simState.running && !!driveSim.job}
-            onNextPhase={() => setSimState((prev) => ({ ...prev, running: true }))}
-            sync={mode === 'drive' ? driveSim.job?.sync ?? null : null}
-            syncTarget={mode === 'drive' && driveSim.job ? driveSim.target(driveSim.job.to) : undefined}
-            lastSync={mode === 'drive' ? driveSim.lastSync : null}
-            csBrakeEnabled={mode === 'drive' ? driveSim.csBrakeEnabled : undefined}
-            onToggleCsBrake={
-              mode === 'drive'
-                ? (on: boolean) => {
-                    driveSim.csBrakeEnabled = on;
-                    setSimState((prev) => ({ ...prev }));
-                  }
-                : undefined
-            }
-          />
-        )}
-
-        {/* Clutch heat, wear drivers and duty profile (Drive Mode) */}
-        {view !== 'converter' && mode === 'drive' && (
-          <ClutchWearCard
-            tempC={driveSim.monitor.tempC}
-            peakTempC={driveSim.monitor.peakTempC}
-            slipKw={driveSim.heat}
-            live={driveSim.monitor.live}
-            events={driveSim.monitor.events}
-            duty={driveSim.monitor.summary()}
-            launchGearOverride={driveSim.launchGearOverride}
-            onSetLaunchGear={(g) => {
-              driveSim.launchGearOverride = g;
-              if (driveSim.v < 0.1 && driveSim.range === 'D' && !driveSim.job) driveSim.gear = driveSim.launchGear();
-              applyDriveState();
-            }}
-            scenario={driveScenario}
-            onScenario={handleSelectDriveScenario}
-            onClear={() => {
-              driveSim.monitor.clear();
-              applyDriveState();
-            }}
-          />
-        )}
-
-        {/* Braking energy balance (Drive Mode) */}
-        {view !== 'converter' && mode === 'drive' && (
-          <BrakingEnergyCard
-            power={driveSim.sinkPower}
-            energy={driveSim.sinkEnergy}
-            speedKmh={Math.abs(driveSim.v * 3.6)}
-            engineBrakeStage={engineBrakeStage}
-            retarderStage={retarderStage}
-            serviceBrake={driveSim.brake}
-            onEngineBrake={(stg) => {
-              setEngineBrakeStage(stg);
-              driveSim.engineBrakeStage = stg;
-              applyDriveState();
-            }}
-            onRetarder={(stg) => {
-              setRetarderStage(stg);
-              driveSim.retarderStage = stg;
-              applyDriveState();
-            }}
-            onScenario={handleSelectDriveScenario}
-            onReset={() => {
-              driveSim.resetEnergy();
-              applyDriveState();
-            }}
-          />
-        )}
-
-        {/* Decision Panel (Drive Mode) */}
-        {view !== 'converter' && mode === 'drive' && (
-          <DecisionPanel
-            job={driveSim.job}
-            gear={driveSim.gear}
-            clutchMode={currentCalc.mode}
-            reason={driveSim.noticeUntil > driveSim.time ? driveSim.notice : driveSim.reason}
-            downThreshold={driveSim.down}
-            upThreshold={driveSim.up}
-            targetSpeed={driveSim.job ? driveSim.target(driveSim.job.to) : driveSim.gear > 0 && driveSim.gear < 12 ? driveSim.target(driveSim.gear + 1) : null}
-            clutchTorque={driveSim.tc}
-            force={driveSim.force}
-            road={driveSim.road}
-            trace={driveSim.trace}
-            events={driveSim.events}
-            driveTime={driveSim.time}
-            topTorqueActive={driveSim.topTorqueActive}
-            ecoRollActive={driveSim.ecoRollActive}
-            fuelL100km={currentCalc.fuelL100km}
-            fuelLph={currentCalc.fuelLph}
-            bsfc={currentCalc.bsfc}
-            onInspectShift={() => {
-              handleSelectView('transmission');
-              setSimState((prev) => ({ ...prev, cutaway: true }));
-            }}
-            onExportCsv={handleExportCsv}
-          />
-        )}
-
-        {/* Interactive OM 471 BSFC Fuel Map */}
-        {view !== 'converter' && (
-          <BsfcMap
-            rpm={simState.rpm}
-            torque={Math.max(0, currentCalc.torque)}
-            bsfc={currentCalc.bsfc}
-            fuelLph={currentCalc.fuelLph}
-            fuelL100km={currentCalc.fuelL100km}
-            topTorqueActive={driveSim.topTorqueActive}
-          />
-        )}
-
-        {/* Clutch & Gearbox Lab */}
-        {view !== 'converter' && (
-          <ClutchLab
-            mode={mode}
-            calc={currentCalc}
-            engineRpm={simState.rpm}
-            clutchEnergy={simState.clutchEnergy}
-            clamp={simState.clamp}
-            onSetClamp={(cl) => {
-              shiftJobRef.current = null;
-              clutchJobRef.current = null;
-              setSimState((prev) => ({
-                ...prev,
-                inputRpm: currentCalc.input,
-                clutchMode: 'bench',
-                clamp: cl,
-                clutch: cl > 0,
-                brake: false
-              }));
-              setLabMessage('Clamp controls capacity, not slip speed. Set gearbox input RPM separately to explore slip on this test bench.');
-            }}
-            inputRpm={simState.inputRpm}
-            onSetInputRpm={(irpm) => {
-              shiftJobRef.current = null;
-              clutchJobRef.current = null;
-              setSimState((prev) => ({
-                ...prev,
-                clutchMode: 'bench',
-                inputRpm: irpm,
-                brake: false
-              }));
-              setLabMessage('Bench-imposed shaft speed: slip is the difference between flywheel and disc RPM. Actual vehicle acceleration is not modelled.');
-            }}
-            onEngage={handleEngageClutch}
-            onRelease={handleReleaseClutch}
-            onSlipDemo={handleSlipDemo}
-            shiftJob={benchShiftJob}
-            driveJob={mode === 'drive' ? driveSim.job : null}
-            clutchJob={clutchJobRef.current}
-            onShiftDown={() => handleRequestShift(-1)}
-            onShiftUp={() => handleRequestShift(1)}
-            onShiftDemo={handleRunShiftDemo}
-            onCancelShift={handleCancelShift}
-            labMessage={
-              mode === 'drive'
-                ? `Driving mode: ${currentCalc.mode.toLowerCase()} clutch · ${Math.round(currentCalc.clamp)}% clamp command. Flywheel and input speed are solved with engine and vehicle inertia. ${
-                    driveSim.job
-                      ? DRIVE_PHASES[driveSim.job.phase][0]
-                      : currentCalc.mode === 'Slipping'
-                      ? 'Friction transfers torque while the two sides rotate at different speeds.'
-                      : currentCalc.mode === 'Locked'
-                      ? 'Static friction couples equal shaft speeds, with essentially zero slip heating.'
-                      : 'The vehicle can continue rolling with the clutch open.'
-                  }`
-                : labMessage
-            }
-            gear={simState.gear}
-            heatHistory={heatHistory}
-            disabled={isBenchDisabled}
-          />
-        )}
-
-        {/* Operating Point Metrics */}
-        {view !== 'converter' && (
-          <Metrics calc={currentCalc} torqueDesc={torqueDesc} speedDesc={speedDesc} />
-        )}
-
-        {/* Lower Cards: Exhaust and Mechanism */}
-        {view !== 'converter' && (
-          <div className="lower">
-            <ExhaustCard
-              temp={simState.temp}
-              soot={simState.soot}
-              regen={simState.regen}
-              adblue={simState.adblue}
-              onSelectStage={(stage) => {
-                handleSelectView('exhaust');
-                setSelectedStage(stage);
-              }}
-              onColdStart={() => setSimState((prev) => ({ ...prev, temp: 30, regen: false }))}
-              onWarmSystem={() => setSimState((prev) => ({ ...prev, temp: 320 }))}
-              onToggleRegen={() => {
-                shiftJobRef.current = null;
-                clutchJobRef.current = null;
-                setSimState((prev) => {
-                  const nextRegen = !prev.regen;
-                  return {
-                    ...prev,
-                    regen: nextRegen,
-                    brake: nextRegen ? false : prev.brake,
-                    load: nextRegen ? 20 : prev.load,
-                    rpm: nextRegen ? 1100 : prev.rpm,
-                    gear: nextRegen ? 0 : prev.gear,
-                    soot: nextRegen ? Math.max(prev.soot, 50) : prev.soot,
-                    running: true,
-                    view: nextRegen ? 'exhaust' : prev.view
-                  };
-                });
-                handleSelectView('exhaust');
-              }}
-              onToggleAdBlue={(en) => setSimState((prev) => ({ ...prev, adblue: en }))}
-            />
-
-            <MechanismCard
-              calc={currentCalc}
-              mechanismExplain={mechanismExplain}
-              engineAngle={anglesRef.current.angle}
-            />
-          </div>
-        )}
-
-        <GlossaryCard />
-
-        {/* Complete Research Section */}
-        <ResearchSection ref={researchRef} />
+        <PanelTabs tabs={tabs} current={panel} onSelect={setPanel} />
 
         <Footer />
       </main>

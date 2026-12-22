@@ -1,26 +1,11 @@
-import React, { useRef, useImperativeHandle, forwardRef } from 'react';
+import React from 'react';
 
-export interface ResearchSectionHandle {
-  open: () => void;
-}
-
-export const ResearchSection = forwardRef<ResearchSectionHandle>((_, ref) => {
-  const detailsRef = useRef<HTMLDetailsElement>(null);
-
-  useImperativeHandle(ref, () => ({
-    open: () => {
-      if (detailsRef.current) {
-        detailsRef.current.open = true;
-        detailsRef.current.scrollIntoView({ behavior: 'smooth' });
-      }
-    }
-  }));
-
+export const ResearchSection: React.FC = () => {
   const brochure = 'https://www.powertrain.mercedes-benz-trucks.com/content/dam/powertrain/files/Truck-EURO-VI-Powertrain-EN.pdf.coredownload.pdf';
 
   return (
-    <details className="sources" id="research" ref={detailsRef}>
-      <summary>Research guide — Actros architecture, automatic shifts, equations & sources</summary>
+    <details className="sources" id="research">
+      <summary>Research guide, equations and sources</summary>
       <div className="source-body research-content">
         <h2>Mercedes-Benz Actros 963 powertrain</h2>
         <nav className="research-nav" aria-label="Research sections">
@@ -489,6 +474,5 @@ export const ResearchSection = forwardRef<ResearchSectionHandle>((_, ref) => {
       </div>
     </details>
   );
-});
+};
 
-ResearchSection.displayName = 'ResearchSection';

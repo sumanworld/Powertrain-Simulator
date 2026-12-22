@@ -170,7 +170,6 @@ export const DecisionPanel: React.FC<DecisionPanelProps> = ({
     <section className="card drive-only truck-only decision-panel" aria-label="Automatic shift reasoning" style={{ display: 'block' }}>
       <div className="lab-heading">
         <div>
-          <p className="eyebrow">Live PowerShift 3 & PPC Transmission Controller</p>
           <h3 id="decision-title">{decisionTitle}</h3>
         </div>
         <button id="inspect-shift" onClick={onInspectShift}>
@@ -215,9 +214,9 @@ export const DecisionPanel: React.FC<DecisionPanelProps> = ({
         <div>
           <label>Fuel economy</label>
           <strong id="fuel-rate" style={{ color: '#8de4b9' }}>
-            {fuelL100km}
+            {fuelL100km.toFixed(1)}
           </strong>
-          <small>L/100km ({bsfc ? `${bsfc} g/kWh` : `${fuelLph} L/h`})</small>
+          <small>L/100km ({bsfc ? `${Math.round(bsfc)} g/kWh` : `${fuelLph.toFixed(1)} L/h`})</small>
         </div>
       </div>
 

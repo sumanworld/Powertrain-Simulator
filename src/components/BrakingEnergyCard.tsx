@@ -47,7 +47,6 @@ export const BrakingEnergyCard: React.FC<BrakingEnergyCardProps> = ({
     <section className="card braking-card" aria-label="Where the braking energy goes">
       <div className="lab-heading">
         <div>
-          <p className="eyebrow">Energy balance · engine brake, retarder, service brakes</p>
           <h3>Where the braking energy goes</h3>
         </div>
         <div className="cw-actions">

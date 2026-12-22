@@ -30,7 +30,7 @@ npm run preview
 
 ## Anatomy explorer
 
-Open `?anatomy` (or "Anatomy explorer" in the header) for an interactive, real-scale 3D anatomy of the Actros 963 drivetrain: OM 471 engine, clutch, G 211-12 gearbox, secondary retarder, propeller shaft and R 440 hypoid rear axle, 34 parts in all.
+Open `?anatomy` (or "Anatomy" in the header) for an interactive, real-scale 3D anatomy of the Actros 963 drivetrain: OM 471 engine, clutch, G 211-12 gearbox, secondary retarder, propeller shaft and R 440 hypoid rear axle, 34 parts in all.
 
 - Orbit, zoom and click any part. Its card explains what it does and how it works and lists facts.
 - Explode, cutaway (adjustable cut depth), X-ray, isolate and hide by part or system.
@@ -40,7 +40,27 @@ Open `?anatomy` (or "Anatomy explorer" in the header) for an interactive, real-s
 
 Each fact links to the page it was checked against: the Mercedes-Benz Powertrain Truck EURO VI brochure (with page numbers), the Mercedes-Benz Powertrain gearbox page, the Roadstars and Daimler Truck OM 471 articles, and the ZF aftermarket parts catalogue for the G 211-12. Values that only describe the 3D model are marked "model". The parts are original procedural models (`src/anatomy/`), not copies of manufacturer CAD.
 
+## Analysis lab
+
+Open `?lab` (or "Analysis lab" in the header) for nine simulations aimed at data analysts and engineers. Each page states its answer in one sentence, shows the charts behind it, exports CSV, and lists every input as published, calculated by the simulator, or illustrative.
+
+| Page | Link | Question |
+| --- | --- | --- |
+| Duty cycle | `?lab=duty` | Which part does this route wear? |
+| Clutch life | `?lab=clutch` | How long will the clutch last? |
+| Oil temperature | `?lab=oil` | How hot does the gearbox oil get? |
+| Shaft vibration | `?lab=torsion` | What does engine torque hide? |
+| Sensors and logging | `?lab=logging` | Can your logger see it? |
+| Virtual fleet | `?lab=fleet` | Does the score rank trucks correctly? |
+| Fault detection | `?lab=faults` | Which signal reveals a fault? |
+| Driving style | `?lab=strategy` | What does gentler driving cost in fuel? |
+| Repair cost | `?lab=repair` | What will repairs cost next year? |
+
+Add `&route=highway`, `hilly`, `urban` or `mine` to open a route directly. The calculations are in `src/lab/models/` and run in a web worker. `run.ts` drives the simulator's own `DriveSim` along a route, so the lab and the simulator share one physics model. Wear, oil temperature and repair values are not calibrated; replace them with your own measurements before using them for decisions.
+
 ## Simulation notes
+
+**EcoRoll.** Entry and exit use separate limits, and the engine matches gearbox speed before the clutch closes again. Before this, EcoRoll could switch on and off many times a second near the speed limit, which overstated clutch heat.
 
 **Speed matching.** The main box has no synchronisers. During a shift the main-box collar goes to neutral, so the input shaft and countershaft spin free. On an upshift the countershaft brake slows them to output speed × new ratio; on a downshift the clutch closes briefly so the engine can lift them. The "Match speeds" phase lasts until the gap is within 20 rpm, so its length now depends on the gap and the truck. You can switch the countershaft brake off to see an upshift take seconds instead of a fraction of one, and on a steep hill fail. Inertia, drag and brake torque are illustrative values.
 

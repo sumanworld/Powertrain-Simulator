@@ -12,42 +12,32 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ view, selectedStage })
 
   return (
     <aside className="detail" id="detail" aria-label="Selected component explanation">
-      <div>
-        <div className="index">{info.n}</div>
-        <h2>{info.title}</h2>
-        <p>{info.p}</p>
-      </div>
-
-      <div>
-        <div className="facts">
-          {info.facts.map(([f1, f2], idx) => (
-            <div className="fact" key={idx}>
-              <strong>{f1}</strong>
-              <span>{f2}</span>
-            </div>
-          ))}
+      <h2>{info.title}</h2>
+      {stage && (
+        <div className="note" role="status">
+          <b>{stage[0]}</b>
+          <br />
+          {stage[1]}
         </div>
-      </div>
-
-      <div className="note">
-        {stage ? (
-          <>
-            <b>{stage[0]}</b>
-            <br />
-            {stage[1]}
-          </>
-        ) : (
-          info.note
-        )}
-      </div>
-
-      <ol className="steps">
-        {info.steps.map((step, idx) => (
-          <li key={idx} data-n={`0${idx + 1}`}>
-            {step}
-          </li>
+      )}
+      <p>{info.p}</p>
+      <dl className="facts">
+        {info.facts.map(([value, label]) => (
+          <div className="fact" key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
         ))}
-      </ol>
+      </dl>
+      <details>
+        <summary>How it works</summary>
+        <ol>
+          {info.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        <p>{info.note}</p>
+      </details>
     </aside>
   );
 };

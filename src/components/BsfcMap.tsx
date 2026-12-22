@@ -187,7 +187,6 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
     <section className="card" style={{ marginTop: '14px' }}>
       <div className="lab-heading">
         <div>
-          <p className="eyebrow">OM 471 Fuel Economy & Operating Map</p>
           <h3>Brake-Specific Fuel Consumption (BSFC)</h3>
         </div>
         {topTorqueActive && (
@@ -215,7 +214,7 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
       <div style={{ position: 'relative', width: '100%', minHeight: '260px' }}>
         <canvas
           ref={canvasRef}
-          style={{ width: '100%', height: '260px', display: 'block', borderRadius: '6px', background: '#09131d' }}
+          style={{ width: '100%', height: '260px', display: 'block', borderRadius: '6px', background: 'var(--bg)' }}
         />
       </div>
 
@@ -232,7 +231,7 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
         </div>
         <div>
           <label>Specific Consumption</label>
-          <strong>{bsfc > 0 ? bsfc : '—'}</strong>
+          <strong>{bsfc > 0 ? Math.round(bsfc) : '—'}</strong>
           <small>g/kWh</small>
         </div>
         <div>
@@ -242,7 +241,7 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
         </div>
         <div>
           <label>Distance Rate</label>
-          <strong>{fuelL100km}</strong>
+          <strong>{fuelL100km.toFixed(1)}</strong>
           <small>L/100km</small>
         </div>
       </div>
