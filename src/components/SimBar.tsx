@@ -1,12 +1,12 @@
 import React from 'react';
 
-const VIEWS = [
+const VIEWS: { id: string; label: string; color?: string }[] = [
   { id: 'overview', label: 'Whole truck' },
-  { id: 'engine', label: 'Engine' },
-  { id: 'clutch', label: 'Clutch' },
-  { id: 'transmission', label: 'Gearbox' },
-  { id: 'drivetrain', label: 'Axle' },
-  { id: 'exhaust', label: 'Exhaust' },
+  { id: 'engine', label: 'Engine', color: 'var(--engine)' },
+  { id: 'clutch', label: 'Clutch', color: 'var(--clutch)' },
+  { id: 'transmission', label: 'Gearbox', color: 'var(--gearbox)' },
+  { id: 'drivetrain', label: 'Axle', color: 'var(--axle)' },
+  { id: 'exhaust', label: 'Exhaust', color: 'var(--exhaust)' },
   { id: 'converter', label: 'Torque converter' }
 ];
 
@@ -36,6 +36,7 @@ export const SimBar: React.FC<SimBarProps> = (p) => (
     <nav className="simbar-views" aria-label="Parts to look at">
       {VIEWS.map((v) => (
         <button key={v.id} data-view={v.id} aria-pressed={p.view === v.id} onClick={() => p.onSelectView(v.id)}>
+          {v.color && <i aria-hidden="true" style={{ '--c': v.color } as React.CSSProperties} />}
           {v.label}
         </button>
       ))}

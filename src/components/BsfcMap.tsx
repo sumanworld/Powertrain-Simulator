@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { PART, STATUS, UI } from '../palette';
 import { fullTorque, limit } from '../sim/physics';
 
 interface BsfcMapProps {
@@ -56,28 +57,28 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
     cx.textAlign = 'right';
     for (const tVal of [0, 500, 1000, 1500, 2000, 2500]) {
       const y = toY(tVal);
-      cx.strokeStyle = '#243444';
+      cx.strokeStyle = UI.line;
       cx.lineWidth = 1;
       cx.beginPath();
       cx.moveTo(padL, y);
       cx.lineTo(w - padR, y);
       cx.stroke();
 
-      cx.fillStyle = '#8ca3b4';
+      cx.fillStyle = UI.muted;
       cx.fillText(String(tVal), padL - 8, y + 4);
     }
 
     cx.textAlign = 'center';
     for (const rVal of [600, 800, 1000, 1200, 1400, 1600, 1800, 2000]) {
       const x = toX(rVal);
-      cx.strokeStyle = '#243444';
+      cx.strokeStyle = UI.line;
       cx.lineWidth = 1;
       cx.beginPath();
       cx.moveTo(x, padT);
       cx.lineTo(x, padT + plotH);
       cx.stroke();
 
-      cx.fillStyle = '#8ca3b4';
+      cx.fillStyle = UI.muted;
       cx.fillText(String(rVal), x, padT + plotH + 16);
     }
 
@@ -102,16 +103,16 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
     cx.fillRect(padL, padT, plotW, plotH);
 
     // Sweet spot boundary pill
-    cx.strokeStyle = '#62d8aa80';
+    cx.strokeStyle = STATUS.good + '80';
     cx.setLineDash([4, 4]);
     cx.strokeRect(xEco1, yEcoTop, xEco2 - xEco1, yEcoBottom - yEcoTop);
     cx.setLineDash([]);
-    cx.fillStyle = '#9fe8cc';
+    cx.fillStyle = STATUS.good;
     cx.fillText('Eco Island · ≤188 g/kWh', (xEco1 + xEco2) / 2, yEcoTop + 18);
 
     // Standard Full Torque Curve
     cx.lineWidth = 2.5;
-    cx.strokeStyle = '#74def0';
+    cx.strokeStyle = PART.engine;
     cx.beginPath();
     for (let r = 600; r <= 2000; r += 20) {
       const t = fullTorque(r, false);
@@ -124,7 +125,7 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
 
     // Top Torque Curve (+200 Nm in gears 7..12)
     cx.lineWidth = 2;
-    cx.strokeStyle = '#ffb665';
+    cx.strokeStyle = UI.text;
     cx.setLineDash([5, 4]);
     cx.beginPath();
     for (let r = 600; r <= 2000; r += 20) {
@@ -138,11 +139,11 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
     cx.setLineDash([]);
 
     // Curve Labels
-    cx.fillStyle = '#74def0';
+    cx.fillStyle = PART.engine;
     cx.textAlign = 'left';
     cx.fillText('Rated Max (2,200 Nm)', toX(1350), toY(2200) - 8);
 
-    cx.fillStyle = '#ffb665';
+    cx.fillStyle = UI.text;
     cx.fillText('Top Torque (2,400 Nm)', toX(1020), toY(2400) - 7);
 
     // Current operating point dot
@@ -150,7 +151,7 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
     const curY = toY(limit(torque, 0, maxTorque));
 
     // Glow crosshairs
-    cx.strokeStyle = topTorqueActive ? '#ffb66566' : '#62d8ee66';
+    cx.strokeStyle = topTorqueActive ? UI.text + '66' : PART.engine + '66';
     cx.lineWidth = 1;
     cx.beginPath();
     cx.moveTo(padL, curY);
@@ -160,8 +161,8 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
     cx.stroke();
 
     // Glowing dot
-    cx.fillStyle = topTorqueActive ? '#ffc076' : '#62d8ee';
-    cx.shadowColor = topTorqueActive ? '#ffaa44' : '#52d8ee';
+    cx.fillStyle = topTorqueActive ? UI.text : PART.engine;
+    cx.shadowColor = topTorqueActive ? UI.text : PART.engine;
     cx.shadowBlur = 10;
     cx.beginPath();
     cx.arc(curX, curY, 6, 0, Math.PI * 2);
@@ -175,7 +176,7 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
     cx.stroke();
 
     // Legend / Axes notes
-    cx.fillStyle = '#8ea7ba';
+    cx.fillStyle = UI.muted;
     cx.font = '11px system-ui';
     cx.textAlign = 'left';
     cx.fillText('Engine Speed [rpm]', padL + 4, padT + plotH + 32);
@@ -193,9 +194,9 @@ export const BsfcMap: React.FC<BsfcMapProps> = ({
           <span
             style={{
               padding: '6px 14px',
-              background: '#493217',
-              color: '#ffc885',
-              border: '1px solid #946835',
+              background: 'var(--sel-bg)',
+              color: 'var(--sel-text)',
+              border: '1px solid var(--cyan)',
               borderRadius: '5px',
               fontWeight: 600,
               fontSize: '13px'

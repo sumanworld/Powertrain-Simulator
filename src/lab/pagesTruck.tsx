@@ -1,6 +1,6 @@
 // Pages that ask what a route does to the truck: load, clutch life, oil temperature, driving style, torsion.
 import React, { useMemo, useState } from 'react';
-import { Bars, C, DataTable, Heatmap, LineChart, Scatter, num, sig } from './charts';
+import { Bars, C, DataTable, Heatmap, LineChart, LoadKey, Scatter, loadColor, num, sig } from './charts';
 import { CLUTCH } from './models/clutchLife';
 import { ROUTES, ROUTE_IDS, RouteId } from './models/route';
 import { HEAT, PARTS, PartId, RouteResult, TORQUE_PARTS, TorquePart, damageByGear, equivalentTorque, loadPerKm } from './models/run';
@@ -73,7 +73,7 @@ function DutyResult(p: { a: RouteResult; b: RouteResult; aName: string; bName: s
           <>Both routes load the gearbox about equally. Pick a different route to compare.</>
         ) : (
           <>
-            Per kilometre, {p.aName} is hardest on the <b>{PARTS[PART_IDS[worst]].name.toLowerCase()}</b>: {times(ratio[worst])} {p.bName}. Gears 1 to 6 do {low((g) => byGear[g - 1])}% of the damage to the {PARTS[p.part].name.toLowerCase()} in {low((g) => km[g])}% of the distance.
+            Per kilometre, {p.aName} is hardest on the <b>{PARTS[PART_IDS[worst]].name.toLowerCase()}</b>: <b data-load style={{ '--c': loadColor(ratio[worst]) } as React.CSSProperties}>{times(ratio[worst])} {p.bName}</b>. Gears 1 to 6 do {low((g) => byGear[g - 1])}% of the damage to the {PARTS[p.part].name.toLowerCase()} in {low((g) => km[g])}% of the distance.
           </>
         )}
       </Finding>
@@ -86,7 +86,8 @@ function DutyResult(p: { a: RouteResult; b: RouteResult; aName: string; bName: s
         ]}
       />
       <Panel title={`Load per km, compared with ${p.bName}`} note="1 means equal. Each part has its own scale, so read each row on its own.">
-        <Bars rows={PART_IDS.map((id, i) => ({ label: PARTS[id].name, note: PARTS[id].note, values: [ratio[i]] }))} series={[{ name: p.aName, color: C.a }]} fmt={(v) => `${sig(v)}×`} highlight={worst} />
+        <Bars rows={PART_IDS.map((id, i) => ({ label: PARTS[id].name, note: PARTS[id].note, values: [ratio[i]], color: loadColor(ratio[i]) }))} series={[{ name: p.aName, color: C.a }]} fmt={(v) => `${sig(v)}×`} highlight={worst} />
+        <LoadKey versus={p.bName} />
       </Panel>
       <Panel title="Which gears do the damage" note="Share of the damage, next to share of the distance.">
         <Choice label="Part" value={p.part} options={TORQUE_PARTS.map((id) => ({ id, name: PARTS[id].name }))} onChange={p.setPart} />
@@ -94,7 +95,7 @@ function DutyResult(p: { a: RouteResult; b: RouteResult; aName: string; bName: s
           compact
           rows={GEARS.filter((g) => km[g] > 0.001 || byGear[g - 1] > 0.001).map((g) => ({ label: `Gear ${g}`, values: [byGear[g - 1] * 100, km[g] * 100] }))}
           series={[
-            { name: 'Damage', color: C.a },
+            { name: 'Damage', color: C.damage },
             { name: 'Distance', color: C.muted }
           ]}
           fmt={(v) => `${num(v, v < 10 ? 1 : 0)}%`}

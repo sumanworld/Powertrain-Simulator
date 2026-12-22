@@ -116,7 +116,7 @@ export const ClutchWearCard: React.FC<ClutchWearCardProps> = ({
           <svg viewBox={`0 0 ${W} ${H}`} className="cw-chart" role="img" aria-label="Clutch slip energy per launch and shift">
             {[0, 0.5, 1].map((f) => (
               <g key={f}>
-                <line x1="40" x2={W} y1={140 - f * 120} y2={140 - f * 120} stroke="#243747" />
+                <line x1="40" x2={W} y1={140 - f * 120} y2={140 - f * 120} stroke="var(--line)" />
                 <text x="34" y={144 - f * 120} textAnchor="end" className="cw-axis">
                   {n(maxE * f)}
                 </text>
@@ -132,7 +132,7 @@ export const ClutchWearCard: React.FC<ClutchWearCardProps> = ({
               const x = 48 + i * (bw + 6);
               return (
                 <g key={e.id}>
-                  <rect x={x} y={140 - h} width={bw} height={h} rx="3" fill={e.kind === 'launch' ? '#ffb665' : '#62d8ee'}>
+                  <rect x={x} y={140 - h} width={bw} height={h} rx="3" fill={e.kind === 'launch' ? 'var(--clutch)' : 'var(--exhaust)'}>
                     <title>
                       {`${e.label} · ${n(e.energyKJ, 1)} kJ over ${n(e.durationS, 1)} s · ${n(e.massT)} t at ${n(e.gradePct, 1)}% · peak ${n(e.peakTempC)} °C`}
                     </title>
@@ -148,8 +148,8 @@ export const ClutchWearCard: React.FC<ClutchWearCardProps> = ({
             })}
           </svg>
           <div className="cw-legend">
-            <span><i style={{ background: '#ffb665' }} /> Start from rest (S1 / S2 = start gear)</span>
-            <span><i style={{ background: '#62d8ee' }} /> Gear change</span>
+            <span><i style={{ background: 'var(--clutch)' }} /> Start from rest (S1 / S2 = start gear)</span>
+            <span><i style={{ background: 'var(--exhaust)' }} /> Gear change</span>
             <span>
               Average start {n(avgLaunch, 1)} kJ · average shift {n(avgShift, 1)} kJ
             </span>

@@ -1,3 +1,4 @@
+import { PART, UI } from '../palette';
 import * as THREE from 'three';
 import { SimState, CalculatedValues } from '../types';
 import { converterResult } from './physics';
@@ -552,11 +553,11 @@ export class SceneEngine {
       this.roundBox(g, [-2.65, 1.86, 0], [0.37, 0.19, 0.9], M.alloy, 0.03);
       for (let i = 0; i < 8; i++) this.box3(g, [-2.8 + i * 0.043, 1.97, 0], [0.014, 0.02, 0.76], M.dark);
 
-      this.tag('engine', [-2.1, 1.85, 0], 'OM 471 · inline-six', '#85d9ef', -45);
-      this.tag('engine', [-2.65, 2.0, -0.4], 'Cooled EGR', '#bbc3ed', -40, true);
-      this.tag('engine', [-1.05, 1.12, 1.3], 'Turbocharger', '#ecc9a2', -30, true);
-      this.tag('engine', [-4.1, 1.18, 0], 'Charge-air cooler', '#bceaf4', -25, true);
-      this.tag('engine', [-2.2, 0.08, 0.15], 'Crankshaft + rods', '#cad6df', 55, true);
+      this.tag('engine', [-2.1, 1.85, 0], 'OM 471 · inline-six', PART.engine, -45);
+      this.tag('engine', [-2.65, 2.0, -0.4], 'Cooled EGR', PART.engine, -40, true);
+      this.tag('engine', [-1.05, 1.12, 1.3], 'Turbocharger', PART.engine, -30, true);
+      this.tag('engine', [-4.1, 1.18, 0], 'Charge-air cooler', PART.engine, -25, true);
+      this.tag('engine', [-2.2, 0.08, 0.15], 'Crankshaft + rods', PART.engine, 55, true);
     }
 
     // --- CLUTCH ---
@@ -644,12 +645,12 @@ export class SceneEngine {
       g.add(half);
       this.showCut(half);
 
-      this.tag('clutch', [-0.75, 0.77, 0], 'Dry clutch · engine ↔ gearbox', '#f5c995', -32);
-      this.tag('clutch', [-0.85, 0.57, -0.2], 'Flywheel · engine speed', '#80e0f3', -50, true);
-      this.tag('clutch', [-0.67, 0.18, 0.42], 'Friction disc · input speed', '#ffd094', 55, true);
-      this.tag('clutch', [-0.48, 0.58, 0.2], 'Pressure plate', '#d9e3e8', -25, true);
-      this.tag('clutch', [-0.24, 0.42, -0.15], 'Diaphragm spring', '#dbe3e8', -45, true);
-      this.tag('clutch', [-0.095, 0.18, 0.15], 'Release bearing + actuator', '#90d6eb', 78, true);
+      this.tag('clutch', [-0.75, 0.77, 0], 'Dry clutch · engine ↔ gearbox', PART.clutch, -32);
+      this.tag('clutch', [-0.85, 0.57, -0.2], 'Flywheel · engine speed', PART.engine, -50, true);
+      this.tag('clutch', [-0.67, 0.18, 0.42], 'Friction disc · input speed', PART.gearbox, 55, true);
+      this.tag('clutch', [-0.48, 0.58, 0.2], 'Pressure plate', PART.clutch, -25, true);
+      this.tag('clutch', [-0.24, 0.42, -0.15], 'Diaphragm spring', PART.clutch, -45, true);
+      this.tag('clutch', [-0.095, 0.18, 0.15], 'Release bearing + actuator', PART.clutch, 78, true);
     }
 
     // --- TRANSMISSION ---
@@ -694,13 +695,13 @@ export class SceneEngine {
       this.spinners.push({ o: this.outputShaft, kind: 'output' });
       this.fasteners(g, Array.from({ length: 10 }, (_, i) => [-0.08 + i * 0.17, -0.24, 0.52]), 'z');
 
-      this.tag('transmission', [0.55, 0.81, 0], 'G 211-12 · PowerShift 3', '#ffd1a0', -40);
-      this.tag('transmission', [-0.44, 0.53, 0.1], 'Automated dry clutch', '#ead6bb', -50, true);
-      this.tag('transmission', [0.05, -0.12, 0.45], 'Splitter', '#ffd2a1', 55, true);
-      this.tag('transmission', [0.56, -0.12, 0.45], 'Main section', '#ffd2a1', 55, true);
-      this.tag('transmission', [1.1, -0.12, 0.45], 'Range section', '#ffd2a1', 55, true);
-      this.tag('transmission', [0.3, -0.3, 0.4], 'Countershaft', '#e2c27a', 70, true);
-      this.tag('transmission', [1.5, -0.03, 0.34], 'Countershaft brake', '#9fe6f5', 60, true);
+      this.tag('transmission', [0.55, 0.81, 0], 'G 211-12 · PowerShift 3', PART.gearbox, -40);
+      this.tag('transmission', [-0.44, 0.53, 0.1], 'Automated dry clutch', PART.clutch, -50, true);
+      this.tag('transmission', [0.05, -0.12, 0.45], 'Splitter', PART.gearbox, 55, true);
+      this.tag('transmission', [0.56, -0.12, 0.45], 'Main section', PART.gearbox, 55, true);
+      this.tag('transmission', [1.1, -0.12, 0.45], 'Range section', PART.gearbox, 55, true);
+      this.tag('transmission', [0.3, -0.3, 0.4], 'Countershaft', PART.gearbox, 70, true);
+      this.tag('transmission', [1.5, -0.03, 0.34], 'Countershaft brake', PART.gearbox, 60, true);
     }
 
     // --- DRIVETRAIN ---
@@ -761,11 +762,11 @@ export class SceneEngine {
         for (const yy of [-0.2, -0.1, 0]) this.ring(g, [4.15, yy, z], 0.166, 0.011, M.tread);
       }
 
-      this.tag('drivetrain', [4.14, 0.17, 0], 'Rear axle · final drive', '#a2e2c7', -40);
-      this.tag('drivetrain', [2.35, 0.3, 0], 'Propeller shaft + U-joints', '#bbe3d7', -35, true);
-      this.tag('drivetrain', [4.16, -0.5, 0], 'Differential gears', '#d7e8dc', 70, true);
-      this.tag('drivetrain', [4.15, -0.16, -1.5], 'Left rear', '#bcded0', -30, true);
-      this.tag('drivetrain', [4.15, -0.16, 1.5], 'Right rear', '#bcded0', -30, true);
+      this.tag('drivetrain', [4.14, 0.17, 0], 'Rear axle · final drive', PART.axle, -40);
+      this.tag('drivetrain', [2.35, 0.3, 0], 'Propeller shaft + U-joints', PART.axle, -35, true);
+      this.tag('drivetrain', [4.16, -0.5, 0], 'Differential gears', PART.axle, 70, true);
+      this.tag('drivetrain', [4.15, -0.16, -1.5], 'Left rear', PART.axle, -30, true);
+      this.tag('drivetrain', [4.15, -0.16, 1.5], 'Right rear', PART.axle, -30, true);
     }
 
     // --- OVERVIEW (FRAME & STEER AXLE) ---
@@ -863,9 +864,9 @@ export class SceneEngine {
       this.pipe(g, [[2.23, -0.05, z], [2.63, -0.05, z], [2.85, -0.23, z + 0.05]], 0.11, M.pipe);
       this.cyl(g, [2.85, -0.23, z + 0.05], [2.94, -0.27, z + 0.05], 0.096, M.black, 24);
 
-      this.tag('exhaust', [0.85, 0.93, z], 'Euro VI · one-box system', '#cbb8ff', -34);
-      this.tag('exhaust', [0.72, 1.05, z - 0.89], 'AdBlue reservoir', '#9cdbf0', -30, true);
-      this.tag('exhaust', [0.3, 0.7, z - 0.54], 'Δp sensor · DPF', '#d5dce5', -30, true);
+      this.tag('exhaust', [0.85, 0.93, z], 'Euro VI · one-box system', PART.exhaust, -34);
+      this.tag('exhaust', [0.72, 1.05, z - 0.89], 'AdBlue reservoir', PART.exhaust, -30, true);
+      this.tag('exhaust', [0.3, 0.7, z - 0.54], 'Δp sensor · DPF', PART.exhaust, -30, true);
 
       const turboRef = new T.Group();
       turboRef.position.set(-1.05, 0.75, 1.04);
@@ -951,10 +952,10 @@ export class SceneEngine {
       }
       this.converterParts.dots = dots;
 
-      this.tag('converter', [-0.9, 0.12, 0], 'Engine → pump', '#83dcf0', -65, true);
-      this.tag('converter', [0.9, 0.12, 0], 'Turbine → gearbox', '#ffd08a', 55, true);
-      this.tag('converter', [0, 0.48, 0], 'Stator · one-way reaction', '#c9a8ff', -70, true);
-      this.tag('converter', [-0.62, -0.43, 0], 'Lock-up friction plate', '#8dedb7', 55, true);
+      this.tag('converter', [-0.9, 0.12, 0], 'Engine → pump', PART.engine, -65, true);
+      this.tag('converter', [0.9, 0.12, 0], 'Turbine → gearbox', PART.gearbox, 55, true);
+      this.tag('converter', [0, 0.48, 0], 'Stator · one-way reaction', UI.text, -70, true);
+      this.tag('converter', [-0.62, -0.43, 0], 'Lock-up friction plate', PART.clutch, 55, true);
     }
 
     // Floor and Grid
@@ -1092,14 +1093,14 @@ export class SceneEngine {
     const pulse = 0.5 + 0.5 * Math.sin(t * 4);
     const ctx = this.ctx;
     ctx.save();
-    ctx.strokeStyle = '#ffd27a';
+    ctx.strokeStyle = UI.accent;
     ctx.lineWidth = 2;
     ctx.globalAlpha = 0.5 + 0.5 * pulse;
     ctx.beginPath();
     ctx.arc(q[0], q[1], 10 + 8 * pulse, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#ffd27a';
+    ctx.fillStyle = UI.accent;
     ctx.beginPath();
     ctx.arc(q[0], q[1], 4, 0, Math.PI * 2);
     ctx.fill();
@@ -1111,10 +1112,10 @@ export class SceneEngine {
     ctx.moveTo(q[0], q[1]);
     ctx.lineTo(x, y);
     ctx.stroke();
-    ctx.fillStyle = '#1d1608f0';
+    ctx.fillStyle = UI.tag;
     ctx.fillRect(x - w / 2, y - 15, w, 30);
     ctx.strokeRect(x - w / 2, y - 15, w, 30);
-    ctx.fillStyle = '#ffe3a8';
+    ctx.fillStyle = UI.text;
     ctx.textAlign = 'center';
     ctx.fillText(tag.text, x, y + 5);
     ctx.restore();
@@ -1139,7 +1140,7 @@ export class SceneEngine {
       const q = this.projectPoint(pos);
       if (q[2] < -1 || q[2] > 1 || q[0] < -30 || q[0] > this.W + 30) continue;
       this.ctx.font = '12px system-ui';
-      const w = this.ctx.measureText(tag.text).width + 16;
+      const w = this.ctx.measureText(tag.text).width + 30;
       let x = Math.max(w / 2 + 8, Math.min(this.W - w / 2 - 8, q[0]));
       let y = Math.max(19, Math.min(this.H - 35, q[1] + tag.dy));
       for (let j = 0; j < 5 && used.some((b) => Math.abs(b.x - x) < (w + b.w) / 2 + 4 && Math.abs(b.y - y) < 25); j++) {
@@ -1152,12 +1153,21 @@ export class SceneEngine {
       this.ctx.beginPath();
       this.ctx.moveTo(q[0], q[1]);
       this.ctx.lineTo(x, y);
+      // Pass the line under labels already drawn, so it never crosses their text.
+      this.ctx.globalCompositeOperation = 'destination-over';
       this.ctx.stroke();
-      this.ctx.fillStyle = '#0a1726e8';
+      this.ctx.globalCompositeOperation = 'source-over';
+      this.ctx.fillStyle = UI.tag;
       this.ctx.fillRect(x - w / 2, y - 12, w, 25);
+      this.ctx.strokeStyle = tag.color;
+      this.ctx.strokeRect(x - w / 2, y - 12, w, 25);
       this.ctx.fillStyle = tag.color;
+      this.ctx.beginPath();
+      this.ctx.arc(x - w / 2 + 12, y + 0.5, 4, 0, TAU);
+      this.ctx.fill();
+      this.ctx.fillStyle = UI.text;
       this.ctx.textAlign = 'center';
-      this.ctx.fillText(tag.text, x, y + 4);
+      this.ctx.fillText(tag.text, x + 7, y + 4);
     }
     this.ctx.globalAlpha = 1;
     if (this.spot) this.drawSpot(state);

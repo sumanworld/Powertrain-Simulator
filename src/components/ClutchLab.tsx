@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { PART, UI } from '../palette';
 import { BenchShiftJob, CalculatedValues, ClutchHeatPoint } from '../types';
 import { DriveShiftJob } from '../sim/physics';
 import { ShiftTimeline } from './ShiftTimeline';
@@ -85,18 +86,18 @@ export const ClutchLab: React.FC<ClutchLabProps> = ({
 
     for (const rVal of [0, 1000, 2000]) {
       const y = 126 - (rVal / 2000) * 96;
-      cx.strokeStyle = '#2c4050';
+      cx.strokeStyle = UI.line;
       cx.beginPath();
       cx.moveTo(40, y);
       cx.lineTo(w - 8, y);
       cx.stroke();
-      cx.fillStyle = '#a7bdcc';
+      cx.fillStyle = UI.muted;
       cx.fillText(String(rVal), 0, y + 4);
     }
 
     const seriesList: [keyof ClutchHeatPoint, string][] = [
-      ['engine', '#74def0'],
-      ['input', '#ffbd74']
+      ['engine', PART.engine],
+      ['input', PART.gearbox]
     ];
 
     for (const [key, col] of seriesList) {
@@ -112,7 +113,7 @@ export const ClutchLab: React.FC<ClutchLabProps> = ({
       cx.stroke();
     }
 
-    cx.fillStyle = '#a7bdcc';
+    cx.fillStyle = UI.muted;
     cx.fillText('RPM · rolling history · pause freezes the trace', 40, 146);
   }, [heatHistory]);
 
@@ -245,8 +246,8 @@ export const ClutchLab: React.FC<ClutchLabProps> = ({
 
           <canvas id="clutch-trace" ref={canvasRef} aria-label="Rolling trace of flywheel and gearbox input RPM" />
           <div className="small">
-            <span style={{ color: '#74def0' }}>Cyan: flywheel</span> ·{' '}
-            <span style={{ color: '#ffbd74' }}>Amber: friction disc / gearbox input</span>
+            <span style={{ color: PART.engine }}>Blue: flywheel</span> ·{' '}
+            <span style={{ color: PART.gearbox }}>Violet: friction disc / gearbox input</span>
           </div>
         </div>
       </div>

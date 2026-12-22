@@ -15,11 +15,11 @@ interface BrakingEnergyCardProps {
 }
 
 const SINKS: { key: keyof EnergySinks; label: string; color: string; wearFree: boolean; note: string }[] = [
-  { key: 'engineBrake', label: 'Engine brake', color: '#62d8ee', wearFree: true, note: 'Engine absorbs energy through the driveline (up to 3 stages).' },
-  { key: 'retarder', label: 'Retarder', color: '#b8a0ff', wearFree: true, note: 'Rotor churns oil on the gearbox output; heat goes to the cooling system. Fades at low speed.' },
+  { key: 'engineBrake', label: 'Engine brake', color: 'var(--engine)', wearFree: true, note: 'Engine absorbs energy through the driveline (up to 3 stages).' },
+  { key: 'retarder', label: 'Retarder', color: 'var(--gearbox)', wearFree: true, note: 'Rotor churns oil on the gearbox output; heat goes to the cooling system. Fades at low speed.' },
   { key: 'engineDrag', label: 'Engine drag', color: '#7fa6bd', wearFree: true, note: 'Friction and pumping of an unfuelled engine on overrun.' },
-  { key: 'road', label: 'Rolling, air and driveline', color: '#63dfb0', wearFree: true, note: 'Tyre rolling resistance, air drag and gear losses.' },
-  { key: 'service', label: 'Service brakes', color: '#ff8a6a', wearFree: false, note: 'Friction brakes at the wheels: pads and discs wear and heat up.' }
+  { key: 'road', label: 'Rolling, air and driveline', color: 'var(--axle)', wearFree: true, note: 'Tyre rolling resistance, air drag and gear losses.' },
+  { key: 'service', label: 'Service brakes', color: 'var(--bad)', wearFree: false, note: 'Friction brakes at the wheels: pads and discs wear and heat up.' }
 ];
 
 const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });

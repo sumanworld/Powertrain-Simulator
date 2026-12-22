@@ -47,10 +47,10 @@ const STATUS_TEXT: Record<SelectorStatus, string> = {
   engaging: 'Collar sliding in'
 };
 const STATUS_COLOR: Record<SelectorStatus, string> = {
-  engaged: '#63dfb0',
-  neutral: '#ffb665',
-  synchronising: '#62d8ee',
-  engaging: '#b8a0ff'
+  engaged: 'var(--good)',
+  neutral: 'var(--warn)',
+  synchronising: 'var(--cyan)',
+  engaging: 'var(--gearbox)'
 };
 
 // Layout of the SVG (viewBox 0 0 1000 330)
@@ -102,7 +102,7 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
   const clutchCarries = clamp > 0.5;
   const live = previewing || (groupsEngaged && clutchCarries && Math.abs(transmitted) > 1);
   const overrun = !previewing && transmitted < -1;
-  const flowColor = overrun ? '#ffc076' : '#80e5b8';
+  const flowColor = overrun ? 'var(--warn)' : 'var(--good)';
 
   const r = shown
     ? {
@@ -181,7 +181,7 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
           height={156}
           rx="8"
           fill="#111d2a"
-          stroke={job && (moving || sel !== 'engaged') ? STATUS_COLOR[sel] : '#2e4558'}
+          stroke={job && (moving || sel !== 'engaged') ? STATUS_COLOR[sel] : 'var(--line)'}
           strokeWidth={job && (moving || sel !== 'engaged') ? 2 : 1}
         />
         <text x={gdef.x + gdef.w / 2} y={Y - 88} textAnchor="middle" className="gbx-title">
@@ -205,19 +205,19 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
                 height={20}
                 rx="10"
                 fill={active ? '#173d38' : '#16222f'}
-                stroke={active ? '#63dfb0' : '#2a3d4e'}
+                stroke={active ? 'var(--good)' : 'var(--line)'}
               />
-              <text x={gdef.x + 30} y={y + 4} className="gbx-lane" fill={active ? '#c2ffe6' : '#7d93a5'}>
+              <text x={gdef.x + 30} y={y + 4} className="gbx-lane" fill={active ? '#c2ffe6' : 'var(--muted)'}>
                 {label}
               </text>
-              <text x={gdef.x + gdef.w - 30} y={y + 4} textAnchor="end" className="gbx-lane" fill={active ? '#c2ffe6' : '#6b8193'}>
+              <text x={gdef.x + gdef.w - 30} y={y + 4} textAnchor="end" className="gbx-lane" fill={active ? '#c2ffe6' : 'var(--muted)'}>
                 ×{ratios[String(lane)].toFixed(3)}
               </text>
             </g>
           );
         })}
         {pos === 'N' && (
-          <text x={gdef.x + gdef.w / 2} y={Y + 72} textAnchor="middle" className="gbx-small" fill="#ffb665">
+          <text x={gdef.x + gdef.w / 2} y={Y + 72} textAnchor="middle" className="gbx-small" fill="var(--warn)">
             N · collar centred
           </text>
         )}
@@ -227,7 +227,7 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
 
   const retOn = retarderStage > 0 && !previewing;
   const clutchGap = 3 + (1 - clamp / 100) * 10;
-  const clutchColor = clutchMode === 'Locked' ? '#63dfb0' : clutchMode === 'Slipping' ? '#ffb665' : '#8ea3b5';
+  const clutchColor = clutchMode === 'Locked' ? 'var(--good)' : clutchMode === 'Slipping' ? 'var(--warn)' : '#8ea3b5';
 
   const matrixCols: { main: 1 | 2 | 3; split: 'L' | 'H' }[] = [
     { main: 1, split: 'L' },
@@ -301,7 +301,7 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
             <text x="40" y={Y - 4} textAnchor="middle" className="gbx-title">OM 471</text>
             <text x="40" y={Y + 14} textAnchor="middle" className="gbx-small">{n0(engineRpm)} rpm</text>
             {snap.engineSpeedUp && (
-              <text x="40" y={Y + 60} textAnchor="middle" className="gbx-small" fill="#62d8ee">
+              <text x="40" y={Y + 60} textAnchor="middle" className="gbx-small" fill="var(--cyan)">
                 ▲ speed-up
               </text>
             )}
@@ -326,17 +326,17 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
 
           {/* Countershaft brake under the main box */}
           <g transform={`translate(${G.main.x + G.main.w / 2 - 65} 206)`}>
-            <rect width="130" height="20" rx="4" fill={snap.countershaftBrake ? '#14404c' : '#131f2b'} stroke={snap.countershaftBrake ? '#62d8ee' : '#2a3d4e'} />
-            <text x="65" y="14" textAnchor="middle" className="gbx-tiny" fill={snap.countershaftBrake ? '#a8eaff' : undefined}>
+            <rect width="130" height="20" rx="4" fill={snap.countershaftBrake ? 'var(--sel-bg)' : '#131f2b'} stroke={snap.countershaftBrake ? 'var(--cyan)' : 'var(--line)'} />
+            <text x="65" y="14" textAnchor="middle" className="gbx-tiny" fill={snap.countershaftBrake ? 'var(--sel-text)' : undefined}>
               Countershaft brake{snap.countershaftBrake ? ' ON' : ''}
             </text>
           </g>
 
           {/* Output + retarder */}
           <g>
-            <rect x="842" y={Y - 34} width="56" height="68" rx="8" fill={retOn ? '#3d2a1a' : '#151f2a'} stroke={retOn ? '#ffb665' : '#2e4558'} />
-            <text x="870" y={Y - 6} textAnchor="middle" className="gbx-tiny" fill={retOn ? '#ffd3a0' : undefined}>Retarder</text>
-            <text x="870" y={Y + 10} textAnchor="middle" className="gbx-tiny" fill={retOn ? '#ffd3a0' : undefined}>
+            <rect x="842" y={Y - 34} width="56" height="68" rx="8" fill={retOn ? '#3d2a1a' : '#151f2a'} stroke={retOn ? 'var(--warn)' : 'var(--line)'} />
+            <text x="870" y={Y - 6} textAnchor="middle" className="gbx-tiny" fill={retOn ? 'var(--warn)' : undefined}>Retarder</text>
+            <text x="870" y={Y + 10} textAnchor="middle" className="gbx-tiny" fill={retOn ? 'var(--warn)' : undefined}>
               {retOn ? `stage ${retarderStage}` : 'off'}
             </text>
             <text x="870" y={Y - 88} textAnchor="middle" className="gbx-title">Output</text>
@@ -346,7 +346,7 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
 
           {/* Pneumatic actuators (gearshift module) */}
           <text x="10" y="250" className="gbx-tiny">Air cylinders:</text>
-          {actuator(206, 'engaged', 'clutch actuator', clamp > 99 ? 'Clamped' : clamp < 1 ? 'Released' : 'Clamping', clamp > 99 ? '#63dfb0' : clamp < 1 ? '#ffb665' : '#b8a0ff', 18 * (clamp / 100))}
+          {actuator(206, 'engaged', 'clutch actuator', clamp > 99 ? 'Clamped' : clamp < 1 ? 'Released' : 'Clamping', clamp > 99 ? 'var(--good)' : clamp < 1 ? 'var(--warn)' : 'var(--gearbox)', 18 * (clamp / 100))}
           {actuator(G.splitter.x + G.splitter.w / 2, snap.selector.splitter, 'splitter cylinder')}
           {actuator(G.main.x + G.main.w / 2, snap.selector.main, 'main-box cylinders')}
           {actuator(G.range.x + G.range.w / 2, snap.selector.range, 'range cylinder')}
@@ -357,10 +357,10 @@ export const GearboxSchematic: React.FC<GearboxSchematicProps> = ({
             <text x={(G.splitter.x + G.splitter.w + G.main.x) / 2} y="312" textAnchor="middle">c/shaft {n0(speeds.countershaft)}</text>
             <text x={(G.main.x + G.main.w + G.range.x) / 2} y="312" textAnchor="middle">main shaft {n0(speeds.mainshaft)}</text>
             <text x={G.range.x + G.range.w + 18} y="312" textAnchor="middle">output {n0(speeds.output)}</text>
-            <text x={G.splitter.x - 40} y="326" textAnchor="middle" fill="#9fc3d6">{n0(torqueAt.input)} Nm</text>
-            <text x={(G.splitter.x + G.splitter.w + G.main.x) / 2} y="326" textAnchor="middle" fill="#9fc3d6">{n0(torqueAt.split)} Nm</text>
-            <text x={(G.main.x + G.main.w + G.range.x) / 2} y="326" textAnchor="middle" fill="#9fc3d6">{n0(torqueAt.main)} Nm</text>
-            <text x={G.range.x + G.range.w + 18} y="326" textAnchor="middle" fill="#9fc3d6">{n0(torqueAt.out)} Nm</text>
+            <text x={G.splitter.x - 40} y="326" textAnchor="middle" fill="var(--muted)">{n0(torqueAt.input)} Nm</text>
+            <text x={(G.splitter.x + G.splitter.w + G.main.x) / 2} y="326" textAnchor="middle" fill="var(--muted)">{n0(torqueAt.split)} Nm</text>
+            <text x={(G.main.x + G.main.w + G.range.x) / 2} y="326" textAnchor="middle" fill="var(--muted)">{n0(torqueAt.main)} Nm</text>
+            <text x={G.range.x + G.range.w + 18} y="326" textAnchor="middle" fill="var(--muted)">{n0(torqueAt.out)} Nm</text>
           </g>
         </svg>
       </div>
@@ -505,7 +505,7 @@ const SpeedMatchPanel: React.FC<{
   const px = (rpm: number) => 200 + (Math.max(-span, Math.min(span, rpm)) / span) * 180;
   const brakeOn = !!sync?.brakeOn;
   const assistOn = !!sync?.assistOn;
-  const gapColor = Math.abs(gap) <= SYNC.aim ? '#63dfb0' : Math.abs(gap) <= SYNC.clash ? '#ffd27a' : '#ffb665';
+  const gapColor = Math.abs(gap) <= SYNC.aim ? 'var(--good)' : Math.abs(gap) <= SYNC.clash ? 'var(--warn)' : 'var(--warn)';
   // Spin markers turn with shaft speed (slowed 20×) so you can see the countershaft slow down.
   const spinRef = useRef({ last: 0, input: 0, cs: 0 });
   const now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
@@ -569,8 +569,8 @@ const SpeedMatchPanel: React.FC<{
         ))}
         <text x="250" y="104" textAnchor="middle" className="gbx-tiny">countershaft · {n0(countershaftRpm)} rpm</text>
         {/* brake at the front end */}
-        <rect x="24" y="56" width="22" height="32" rx="4" fill={brakeOn ? '#14404c' : '#131f2b'} stroke={brakeOn ? '#62d8ee' : '#2a3d4e'} strokeWidth={brakeOn ? 2 : 1} />
-        <text x="35" y="104" textAnchor="middle" className="gbx-tiny" fill={brakeOn ? '#a8eaff' : csBrakeEnabled ? undefined : '#ffb665'}>
+        <rect x="24" y="56" width="22" height="32" rx="4" fill={brakeOn ? 'var(--sel-bg)' : '#131f2b'} stroke={brakeOn ? 'var(--cyan)' : 'var(--line)'} strokeWidth={brakeOn ? 2 : 1} />
+        <text x="35" y="104" textAnchor="middle" className="gbx-tiny" fill={brakeOn ? 'var(--sel-text)' : csBrakeEnabled ? undefined : 'var(--warn)'}>
           {csBrakeEnabled ? (brakeOn ? 'brake ON' : 'brake') : 'brake off'}
         </text>
       </svg>
@@ -579,8 +579,8 @@ const SpeedMatchPanel: React.FC<{
         <svg viewBox="0 -8 400 56" className="gbx-sync-svg">
           <rect x={px(-SYNC.clash)} y="14" width={px(SYNC.clash) - px(-SYNC.clash)} height="14" fill="#3a3018" />
           <rect x={px(-SYNC.aim)} y="14" width={px(SYNC.aim) - px(-SYNC.aim)} height="14" fill="#1d4a3c" />
-          <line x1="20" y1="21" x2="380" y2="21" stroke="#2e4558" />
-          <line x1="200" y1="8" x2="200" y2="34" stroke="#63dfb0" />
+          <line x1="20" y1="21" x2="380" y2="21" stroke="var(--line)" />
+          <line x1="200" y1="8" x2="200" y2="34" stroke="var(--good)" />
           <text x="20" y="44" className="gbx-tiny">input too slow −{span}</text>
           <text x="380" y="44" textAnchor="end" className="gbx-tiny">+{span} input too fast</text>
           <text x="200" y="6" textAnchor="middle" className="gbx-tiny">target {active ? n0(target) : '—'} rpm</text>

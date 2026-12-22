@@ -1,7 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 /** Series colours, checked for colour-blind separation on the panel background. Always used in this order. */
-export const C = { a: 'var(--s1)', b: 'var(--s2)', c: 'var(--s3)', muted: 'var(--s-muted)' };
+export const C = { a: 'var(--s1)', b: 'var(--s2)', c: 'var(--s3)', muted: 'var(--s-muted)', damage: 'var(--load-4)' };
+
+/** Pale yellow to red: how many times harder one route loads a part than another. */
+const LOAD_STEPS = [2, 4, 6, 10];
+export const loadColor = (ratio: number) => `var(--load-${LOAD_STEPS.filter((s) => ratio >= s).length + 1})`;
+
+export function LoadKey({ versus }: { versus: string }) {
+  return (
+    <p className="lab-loadkey">
+      Load compared with {versus}: under 2×
+      <span aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <i key={n} style={{ background: `var(--load-${n})` }} />
+        ))}
+      </span>
+      10× or more
+    </p>
+  );
+}
 
 export const num = (v: number, d = 0) =>
   Number.isFinite(v) ? v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d }) : 'n/a';
@@ -221,7 +239,7 @@ export function LineChart(p: LineChartProps) {
 
 /** Horizontal bars, optionally one per series in each row. */
 export function Bars(p: {
-  rows: { label: string; note?: string; values: number[] }[];
+  rows: { label: string; note?: string; values: number[]; /** Overrides the series colour. */ color?: string }[];
   series: { name: string; color: string }[];
   fmt?: (v: number, row: number) => string;
   max?: number;
@@ -245,7 +263,7 @@ export function Bars(p: {
               {r.values.map((v, j) => (
                 <div className="lab-bar" key={j} title={`${r.label}, ${p.series[j].name}: ${f(v, i)}`}>
                   <span className="lab-bar-track">
-                    <i style={{ width: `${Math.min(100, (Math.max(0, v) / max) * 100)}%`, background: p.series[j].color }} />
+                    <i style={{ width: `${Math.min(100, (Math.max(0, v) / max) * 100)}%`, background: r.color ?? p.series[j].color }} />
                   </span>
                   <b>{f(v, i)}</b>
                 </div>

@@ -65,12 +65,12 @@ export interface PartInfo {
 }
 
 export const SYSTEMS: { id: SystemId; name: string; color: string; blurb: string }[] = [
-  { id: 'engine', name: 'OM 471 engine', color: '#62d8ee', blurb: '12.8 L in-line six that makes the torque.' },
-  { id: 'clutch', name: 'Clutch', color: '#ffd094', blurb: 'Single dry plate that couples engine and gearbox.' },
-  { id: 'gearbox', name: 'G 211-12 gearbox', color: '#ffb665', blurb: '12 speeds from splitter × main box × range group.' },
-  { id: 'retarder', name: 'Secondary retarder', color: '#c9a8ff', blurb: 'Wear-free hydrodynamic brake behind the gearbox.' },
-  { id: 'driveline', name: 'Propeller shaft', color: '#9fd5ff', blurb: 'Carries torque back to the rear axle.' },
-  { id: 'axle', name: 'R 440 rear axle', color: '#63dfb0', blurb: 'Hypoid final drive, differential and wheel ends.' }
+  { id: 'engine', name: 'OM 471 engine', color: 'var(--engine)', blurb: '12.8 L in-line six that makes the torque.' },
+  { id: 'clutch', name: 'Clutch', color: 'var(--clutch)', blurb: 'Single dry plate that couples engine and gearbox.' },
+  { id: 'gearbox', name: 'G 211-12 gearbox', color: 'var(--gearbox)', blurb: '12 speeds from splitter × main box × range group.' },
+  { id: 'retarder', name: 'Secondary retarder', color: '#d6c8ff', blurb: 'Wear-free hydrodynamic brake behind the gearbox.' },
+  { id: 'driveline', name: 'Propeller shaft', color: '#f0e6cf', blurb: 'Carries torque back to the rear axle.' },
+  { id: 'axle', name: 'R 440 rear axle', color: 'var(--axle)', blurb: 'Hypoid final drive, differential and wheel ends.' }
 ];
 
 const B = (at: string) => ({ id: 'brochure' as const, at });

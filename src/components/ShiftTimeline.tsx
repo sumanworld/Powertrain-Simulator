@@ -130,14 +130,14 @@ export const ShiftTimeline: React.FC<ShiftTimelineProps> = ({
             <div className="neutral-specs">
               <span className="spec-item">
                 Dog collar:{' '}
-                <strong style={{ color: isNeutralPhase ? '#62d8ee' : '#a3b3c2' }}>
+                <strong style={{ color: isNeutralPhase ? 'var(--cyan)' : 'var(--muted)' }}>
                   {isNeutralPhase || ecoRollActive ? 'Centered in Neutral' : isExitingNeutral ? 'Sliding to Target' : 'In Gear'}
                 </strong>
               </span>
               <span className="spec-dot">·</span>
               <span className="spec-item">
                 Clutch clamp:{' '}
-                <strong style={{ color: isNeutralPhase ? '#ffb665' : '#a3b3c2' }}>
+                <strong style={{ color: isNeutralPhase ? 'var(--warn)' : 'var(--muted)' }}>
                   {isNeutralPhase || ecoRollActive ? '0 N (Released)' : isShifting ? 'Moving' : '100% (Clamped)'}
                 </strong>
               </span>
@@ -146,7 +146,7 @@ export const ShiftTimeline: React.FC<ShiftTimelineProps> = ({
                   <span className="spec-dot">·</span>
                   <span className="spec-item">
                     Δ RPM:{' '}
-                    <strong style={{ color: '#63dfb0' }}>
+                    <strong style={{ color: 'var(--good)' }}>
                       {Math.abs(Math.round(engineRpm - inputRpm))} rpm
                     </strong>
                   </span>
@@ -205,7 +205,7 @@ export const ShiftTimeline: React.FC<ShiftTimelineProps> = ({
                 <span className="pulse-indicator-dot" />
                 <span>
                   Phase {activePhaseIdx + 1} of {phases.length}:{' '}
-                  <strong style={{ color: activePhaseIdx === 2 || activePhaseIdx === 3 ? '#62d8ee' : '#ecf3f8' }}>
+                  <strong style={{ color: activePhaseIdx === 2 || activePhaseIdx === 3 ? 'var(--cyan)' : 'var(--text)' }}>
                     {phases[activePhaseIdx]?.[0] || 'Shifting'}
                   </strong>
                   {activePhaseIdx === 2 && ' (Decoupling into Neutral)'}
@@ -215,7 +215,7 @@ export const ShiftTimeline: React.FC<ShiftTimelineProps> = ({
             ) : ecoRollActive ? (
               <>
                 <span className="pulse-indicator-dot eco" />
-                <span style={{ color: '#63dfb0' }}>EcoRoll Active · Vehicle coasting with transmission in Neutral</span>
+                <span style={{ color: 'var(--good)' }}>EcoRoll Active · Vehicle coasting with transmission in Neutral</span>
               </>
             ) : (
               <span>Automated Gearbox Ready · Constant Ratio Transmitting</span>

@@ -299,7 +299,7 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
           <div style={{ marginTop: '16px', borderTop: '1px solid var(--line)', paddingTop: '10px' }}>
             <label htmlFor="engine-brake-stage">
               Engine brake
-              <output style={{ float: 'right', color: '#62d8ee' }}>
+              <output style={{ float: 'right', color: 'var(--text)' }}>
                 {engineBrakeLabels[engineBrakeStage]}
               </output>
             </label>
@@ -324,7 +324,7 @@ export const DriverControls: React.FC<DriverControlsProps> = ({
           <div style={{ marginTop: '12px' }}>
             <label htmlFor="retarder-stage">
               Retarder
-              <output style={{ float: 'right', color: '#ffb665' }}>
+              <output style={{ float: 'right', color: 'var(--text)' }}>
                 {retarderStage === 0 ? 'Off' : `Stage ${retarderStage} (${Math.round((retarderStage / 5) * 3500)} Nm)`}
               </output>
             </label>
