@@ -2,7 +2,8 @@ export interface SubsystemInfo {
   n: string;
   title: string;
   p: string;
-  facts: [string, string][];
+  /** Value, label and, where it names one part, that part's colour. */
+  facts: [string, string, string?][];
   note: string;
   steps: string[];
 }
@@ -35,7 +36,7 @@ export const INFO_DATA: Record<string, SubsystemInfo> = {
       ['ΔRPM', 'Clutch slip speed'],
       ['T × Δω', 'Slip heating power']
     ],
-    note: 'Use Slip demo, then Engage. Cyan identifies engine-side rotation; amber identifies gearbox-side rotation. Explode the clutch to inspect each layer.',
+    note: 'Use Slip demo, then Engage. Blue labels and traces mark engine-side rotation; violet marks gearbox-side rotation. Explode the clutch to inspect each layer.',
     steps: [
       'Disengage: release clamp, zero transmitted torque.',
       'Slip: different shaft speeds under contact create heat.',
@@ -47,10 +48,10 @@ export const INFO_DATA: Record<string, SubsystemInfo> = {
     title: 'Two paths. One engine.',
     p: 'Combustion creates crankshaft torque and hot exhaust. Torque travels through the clutch and transmission to the rear axle. Exhaust drives the turbo, then enters the aftertreatment system.',
     facts: [
-      ['12.8 L', 'OM 471 inline-six'],
-      ['12 speeds', 'G 211-12 AMT'],
-      ['4×2', 'Rear axle driven'],
-      ['Euro VI', 'Reference emissions system']
+      ['12.8 L', 'OM 471 inline-six', 'var(--engine)'],
+      ['12 speeds', 'G 211-12 AMT', 'var(--gearbox)'],
+      ['4×2', 'Rear axle driven', 'var(--axle)'],
+      ['Euro VI', 'Reference emissions system', 'var(--exhaust)']
     ],
     note: 'Try a lower gear at the same RPM. The wheels turn more slowly, while available wheel torque increases.',
     steps: [

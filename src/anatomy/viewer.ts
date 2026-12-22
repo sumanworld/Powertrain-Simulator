@@ -129,8 +129,8 @@ export class AnatomyViewer {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
     pmrem.dispose();
-    this.scene.background = new THREE.Color('#1a232d');
-    this.scene.fog = new THREE.Fog('#1a232d', 14, 30);
+    this.scene.background = new THREE.Color('#18222d');
+    this.scene.fog = new THREE.Fog('#18222d', 14, 30);
 
     this.camera = new THREE.PerspectiveCamera(36, 1, 0.03, 80);
     this.camera.position.set(1.6, 3.4, 7.4);
@@ -258,8 +258,8 @@ export class AnatomyViewer {
       const pid = o.userData.part as string;
       let mat: THREE.Material = base;
       if (this.isolated && this.selected && pid !== this.selected) mat = this.ghost;
-      else if (pid === this.selected) mat = this.variant(this.selMat, base, '#3fb6ff', 0.26);
-      else if (pid === this.hovered) mat = this.variant(this.hiMat, base, '#5fd0ff', 0.16);
+      else if (pid === this.selected) mat = this.variant(this.selMat, base, '#5cd6ee', 0.26);
+      else if (pid === this.hovered) mat = this.variant(this.hiMat, base, '#5cd6ee', 0.16);
       else if (glowMeshes.has(o)) mat = this.variant(this.glowMat, base, '#ff9a2e', 0.7);
       o.material = mat;
     }

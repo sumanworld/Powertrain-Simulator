@@ -104,7 +104,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
         <path
           key={`tick-${v}`}
           d={`M${pA[0]},${pA[1]} L${pB[0]},${pB[1]}`}
-          stroke={isMajor ? '#beced8' : '#526c7b'}
+          stroke={isMajor ? 'var(--text)' : 'var(--muted)'}
           strokeWidth="1.5"
         />
       );
@@ -115,7 +115,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
             x={pText[0]}
             y={pText[1] + 3}
             textAnchor="middle"
-            fill="#a9c0cd"
+            fill="var(--muted)"
             fontSize="14"
           >
             {max === 2400 ? v / 1000 : v}
@@ -163,16 +163,16 @@ export const Stage3D: React.FC<Stage3DProps> = ({
           <div className="cockpit" aria-label="Driving dashboard">
             <div className="gauge" id="speed-gauge">
               <svg viewBox="0 0 250 166" role="img" aria-label="km/h">
-                <path d={arcPath(0, 120, 87, 120)} fill="none" stroke="#2d4354" strokeWidth="5" />
+                <path d={arcPath(0, 120, 87, 120)} fill="none" stroke="var(--line)" strokeWidth="5" />
                 {renderGaugeTicks(120, 20)}
                 <g transform={`rotate(${speedAngle} 125 98)`}>
-                  <path d="M122 108 L125 22 L128 108 Z" fill="#77e6bc" />
-                  <circle cx="125" cy="98" r="6" fill="#d6e7ef" />
+                  <path d="M122 108 L125 22 L128 108 Z" fill="var(--text)" />
+                  <circle cx="125" cy="98" r="6" fill="var(--text)" />
                 </g>
-                <text x="125" y="137" textAnchor="middle" fill="#f1f7fa" fontSize="23">
+                <text x="125" y="137" textAnchor="middle" fill="var(--text)" fontSize="23">
                   {speedVal.toFixed(1)}
                 </text>
-                <text x="125" y="158" textAnchor="middle" fill="#92b0c2" fontSize="13" letterSpacing="1">
+                <text x="125" y="158" textAnchor="middle" fill="var(--muted)" fontSize="13" letterSpacing="1">
                   km/h
                 </text>
               </svg>
@@ -187,9 +187,9 @@ export const Stage3D: React.FC<Stage3DProps> = ({
               </div>
               <div className="dash-small" id="dash-clutch">
                 {calc.ecoRollActive ? (
-                  <span style={{ color: '#8de4b9', fontWeight: 600 }}>ECOROLL</span>
+                  <span style={{ color: 'var(--good)', fontWeight: 600 }}>ECOROLL</span>
                 ) : (
-                  calc.mode
+                  <span style={calc.mode === 'Slipping' ? { color: 'var(--warn)', fontWeight: 600 } : undefined}>{calc.mode}</span>
                 )}
               </div>
               <div className="dash-small">
@@ -199,8 +199,8 @@ export const Stage3D: React.FC<Stage3DProps> = ({
                 <div
                   style={{
                     fontSize: '13px',
-                    color: '#ffbd7e',
-                    border: '1px solid #7d5930',
+                    color: 'var(--text)',
+                    border: '1px solid var(--line)',
                     background: 'var(--panel)',
                     borderRadius: '3px',
                     marginTop: '3px',
@@ -214,8 +214,8 @@ export const Stage3D: React.FC<Stage3DProps> = ({
                 <div
                   style={{
                     fontSize: '13px',
-                    color: '#77e6bc',
-                    border: '1px solid #2e7a5d',
+                    color: 'var(--text)',
+                    border: '1px solid var(--line)',
                     background: 'var(--raised)',
                     borderRadius: '3px',
                     marginTop: '3px',
@@ -229,18 +229,18 @@ export const Stage3D: React.FC<Stage3DProps> = ({
 
             <div className="gauge" id="rpm-gauge">
               <svg viewBox="0 0 250 166" role="img" aria-label="rpm × 1,000">
-                <path d={arcPath(0, 2400, 87, 2400)} fill="none" stroke="#2d4354" strokeWidth="5" />
-                <path d={arcPath(1000, 1500, 87, 2400)} fill="none" stroke="#62c98e" strokeWidth="5" />
-                <path d={arcPath(2000, 2400, 87, 2400)} fill="none" stroke="#b77963" strokeWidth="5" />
+                <path d={arcPath(0, 2400, 87, 2400)} fill="none" stroke="var(--line)" strokeWidth="5" />
+                <path d={arcPath(1000, 1500, 87, 2400)} fill="none" stroke="var(--good)" strokeWidth="5" />
+                <path d={arcPath(2000, 2400, 87, 2400)} fill="none" stroke="var(--bad)" strokeWidth="5" />
                 {renderGaugeTicks(2400, 400)}
                 <g transform={`rotate(${rpmAngle} 125 98)`}>
-                  <path d="M122 108 L125 22 L128 108 Z" fill="#ffbd7e" />
-                  <circle cx="125" cy="98" r="6" fill="#d6e7ef" />
+                  <path d="M122 108 L125 22 L128 108 Z" fill="var(--text)" />
+                  <circle cx="125" cy="98" r="6" fill="var(--text)" />
                 </g>
-                <text x="125" y="137" textAnchor="middle" fill="#f1f7fa" fontSize="23">
+                <text x="125" y="137" textAnchor="middle" fill="var(--text)" fontSize="23">
                   {Math.round(rpmVal)}
                 </text>
-                <text x="125" y="158" textAnchor="middle" fill="#92b0c2" fontSize="13" letterSpacing="1">
+                <text x="125" y="158" textAnchor="middle" fill="var(--muted)" fontSize="13" letterSpacing="1">
                   rpm × 1,000
                 </text>
               </svg>
@@ -253,7 +253,7 @@ export const Stage3D: React.FC<Stage3DProps> = ({
             </span>
             <b id="dash-accel">{driveAccel.toFixed(2)} m/s²</b>
             <span id="dash-brake">{brakeStatusText}</span>
-            <span style={{ color: '#8ee6b7' }}>
+            <span style={{ color: 'var(--text)' }}>
               {Math.abs(calc.speed) > 3 && `${calc.fuelL100km.toFixed(1)} l/100 km, `}
               {calc.fuelLph.toFixed(1)} l/h
             </span>

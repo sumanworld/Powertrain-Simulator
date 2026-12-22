@@ -22,9 +22,12 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ view, selectedStage })
       )}
       <p>{info.p}</p>
       <dl className="facts">
-        {info.facts.map(([value, label]) => (
+        {info.facts.map(([value, label, color]) => (
           <div className="fact" key={label}>
-            <dt>{label}</dt>
+            <dt>
+              {color && <i aria-hidden="true" style={{ '--c': color } as React.CSSProperties} />}
+              {label}
+            </dt>
             <dd>{value}</dd>
           </div>
         ))}

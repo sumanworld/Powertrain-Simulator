@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { PART, UI } from '../palette';
 import { DRIVE_PHASES, DriveShiftJob, ShiftEvent, TracePoint, limit } from '../sim/physics';
 import { ShiftTimeline } from './ShiftTimeline';
 
@@ -95,8 +96,8 @@ export const DecisionPanel: React.FC<DecisionPanelProps> = ({
         max: 2400,
         label: 'RPM · 0–2,400',
         series: [
-          ['rpm', '#74def0'],
-          ['input', '#ffbd74']
+          ['rpm', PART.engine],
+          ['input', PART.gearbox]
         ]
       },
       {
@@ -105,7 +106,7 @@ export const DecisionPanel: React.FC<DecisionPanelProps> = ({
         min: 0,
         max: 110,
         label: 'km/h · 0–110',
-        series: [['speed', '#8ee6b7']]
+        series: [['speed', PART.axle]]
       },
       {
         top: 172,
@@ -113,14 +114,14 @@ export const DecisionPanel: React.FC<DecisionPanelProps> = ({
         min: -1600,
         max: 2800,
         label: 'Nm · −1,600–2,800',
-        series: [['torque', '#c4a8ff']]
+        series: [['torque', PART.clutch]]
       }
     ];
 
     for (const row of rows) {
-      cx.fillStyle = '#a6bdcc';
+      cx.fillStyle = UI.muted;
       cx.fillText(row.label, 43, row.top - 4);
-      cx.strokeStyle = '#2d4353';
+      cx.strokeStyle = UI.line;
       cx.beginPath();
       cx.moveTo(42, row.bottom);
       cx.lineTo(w - 8, row.bottom);
@@ -146,7 +147,7 @@ export const DecisionPanel: React.FC<DecisionPanelProps> = ({
       }
     }
 
-    cx.fillStyle = '#9db6c7';
+    cx.fillStyle = UI.muted;
     cx.fillText(Math.round(start) + ' s', 42, 239);
     cx.textAlign = 'right';
     cx.fillText(Math.round(end) + ' s · last 60 simulation seconds', w - 8, 239);
@@ -213,7 +214,7 @@ export const DecisionPanel: React.FC<DecisionPanelProps> = ({
         </div>
         <div>
           <label>Fuel economy</label>
-          <strong id="fuel-rate" style={{ color: '#8de4b9' }}>
+          <strong id="fuel-rate" style={{ color: 'var(--text)' }}>
             {fuelL100km.toFixed(1)}
           </strong>
           <small>L/100km ({bsfc ? `${Math.round(bsfc)} g/kWh` : `${fuelLph.toFixed(1)} L/h`})</small>
@@ -228,10 +229,10 @@ export const DecisionPanel: React.FC<DecisionPanelProps> = ({
             aria-label="Recent engine and input RPM, road speed, and transmitted clutch torque"
           />
           <p className="small">
-            <span style={{ color: '#74def0' }}>Engine</span> /{' '}
-            <span style={{ color: '#ffbd74' }}>input RPM</span> ·{' '}
-            <span style={{ color: '#8ee6b7' }}>speed</span> ·{' '}
-            <span style={{ color: '#c4a8ff' }}>clutch torque</span>. Notice the momentary torque interruption during shifts.
+            <span style={{ color: PART.engine }}>Engine</span> /{' '}
+            <span style={{ color: PART.gearbox }}>input RPM</span> ·{' '}
+            <span style={{ color: PART.axle }}>speed</span> ·{' '}
+            <span style={{ color: PART.clutch }}>clutch torque</span>. Notice the momentary torque interruption during shifts.
           </p>
         </div>
 
